@@ -15,8 +15,8 @@
   for i in range(6) { let ok = i in (1, 5); bx((21.4 + calc.rem(i, 3) * 1.7, 1.6 - calc.quo(i, 3) * 1.8), 1.4, 1.4, if ok [*✓*] else [×], c: if ok { green } else { luma(160) }, solid: ok, size: 0.9em) }
 })
 #key[Each stage starts from the result of the one before.]
-#src[Simplified. The order of 3 and 4 varies between labs. RL: reinforcement learning. For Olmo 3 32B (November 2025), stage 1 took about 47 days and everything after it about 9. @teamolmo_olmo_2025]
-#speaker-note[Olmo figures: on up to 1,024 H100s, stage 1 including mid-training, the 9 days include repeated runs to find settings. RLHF is also a kind of RL (Lambert 2025).]
+#src[Simplified. The order of 3 and 4 varies between labs. RL: reinforcement learning.]
+#speaker-note[RLHF is also a kind of RL (Lambert 2025).]
 
 == Stage 1: guess the next token
 #lead[The model reads huge amounts of text and practises one thing.]
@@ -133,12 +133,12 @@
 #fig({
   bx((1.6, 0), 3.2, 1.3, [input], c: dark, size: 0.8em)
   arr((3.3, 0.2), (5.6, 1.6)); arr((3.3, -0.2), (5.6, -2.2))
-  bx((11, 1.6), 10.4, 3, [*the model* \ 8 billion weights, unchanged], c: luma(150), size: 0.85em)
-  bx((11, -2.2), 10.4, 0.9, [*add-on:* 3 million weights, trained], c: accent, solid: true, size: 0.72em)
+  bx((11, 1.6), 10.4, 3, [*the model* \ 27 billion weights, unchanged], c: luma(150), size: 0.85em)
+  bx((11, -2.2), 10.4, 0.9, [*add-on:* 69 million weights, trained], c: accent, solid: true, size: 0.72em)
   arr((16.4, 1.6), (18.6, 0.25)); arr((16.4, -2.2), (18.6, -0.25), c: accent)
   draw.circle((19, 0), radius: 0.42, fill: white, stroke: 1.5pt + dark); lbl((19, 0), [*+*], size: 0.85em)
   arr((19.5, 0), (21.2, 0)); bx((23, 0), 3.4, 1.3, [output], c: dark, size: 0.8em)
 })
 #key[Enough for a style, a format or one kind of task. Too small for a lot of new knowledge.]
-#src[Heights not to scale: the add-on has 0.04% of the weights. Llama 3.1 8B (July 2024) with the smallest add-on @thinkingmachines_lora_2025. Idea: @hu_lora_2021, limits: @biderman_lora_2024]
-#speaker-note[The add-on sits inside the layers, one small pair of matrices per large matrix. With 4-bit weights (QLoRA, Dettmers 2023) this works on a single GPU. On small and medium datasets it matches full fine-tuning.]
+#src[Heights not to scale: the add-on has 0.3% of the weights. Calculated for the MLPs of Qwen3.8-27B (August 2026) with a common size, rank 16. When it is enough: @thinkingmachines_lora_2025. Idea: @hu_lora_2021, limits: @biderman_lora_2024]
+#speaker-note[The add-on sits inside the layers, one small pair of matrices per large matrix. Here: 64 layers x 3 matrices x 16 x (5,120 + 17,408) = 69 million. With 4-bit weights (QLoRA, Dettmers 2023) this works on a single GPU. On small and medium datasets it matches full fine-tuning.]

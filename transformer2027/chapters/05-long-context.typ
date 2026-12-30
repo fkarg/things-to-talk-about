@@ -101,6 +101,28 @@
 #src[Invented numbers. *Gated:* for every token, the model decides how much to fade and how strongly to write. *Delta:* it writes only the difference to what is already stored. @yang_gated_2024 @qiu_design_2026]
 #speaker-note[As code: table *= fade; error = new_value - table[key]; table[key] += strength * error. In Qwen4-35B a key is a vector of 128 numbers, and similar keys blur into each other. Kimi K3.1 Pro uses a close relative in 69 of its 93 layers.]
 
+== Mamba: the same kind of table, a simpler update
+#lead(n: 5)[*Attention.* Mamba comes from another line of research, but ends up with a similar table. The same sentence, *"My cat is now 4"*, in all three:]
+#fig(s: 92%, {
+  let tab(x, y, a, b, ca) = for (i, (k, v, c)) in (([cat's age], a, ca), ([dog's age], b, blue.lighten(45%))).enumerate() {
+    let yy = y - i * 1.15
+    bx((x + 1.45, yy), 2.9, 1.02, k, c: luma(150), size: 0.7em); bx((x + 3.95, yy), 1.9, 1.02, strong(v), c: c, size: 0.8em)
+  }
+  for (i, (n, how, a, b, c)) in (([Older linear attention], [add], [7], [8], red), ([Mamba], [fade, then add], [6.7], [7.2], violet), ([Gated DeltaNet], [fade, then correct], [3.87], [7.2], accent)).enumerate() {
+    let x = i * 8.6
+    lbl((x + 2.45, 1.9), strong(n), size: 0.78em); lbl((x + 2.45, 1.15), how, size: 0.7em)
+    tab(x, 0, a, b, c)
+  }
+  lbl((0, -2.8), [*Memory of one layer* in Nemotron 3.5 Super (October 2026)], anchor: "west", size: 0.78em)
+  for (i, (n, a, b, c)) in (([attention], [1 MB after 1,000 tokens], [1 GB after a million], accent), ([Mamba], [2 MB after 1,000 tokens], [2 MB after a million], violet)).enumerate() {
+    let y = -3.8 - i * 0.95
+    lbl((3.6, y), strong(n), anchor: "east", size: 0.72em); bx((7.8, y), 7.4, 0.8, a, c: c, size: 0.68em); bx((16, y), 7.4, 0.8, b, c: c, solid: true, size: 0.68em)
+  }
+})
+#key[A table of fixed size replaces the KV cache. But an old value only goes away by fading.]
+#src[Same invented numbers as before: fade × 0.9. Real models learn the fading anew for every token. Mamba-2 (2024), after @yang_gated_2024. Memory calculated from the config @nvidia_nemotron35_2026, 16-bit.]
+#speaker-note[To replace the cat's age completely, Mamba has to fade strongly, and then the dog's age fades as well: the decay applies to the whole table of a head. Gated DeltaNet can correct one entry. Nemotron: Mamba state 128 heads x 64 x 128 numbers x 2 bytes = 2.1 MB per layer. Attention: 2 key/value heads x 128 x 2 x 2 bytes = 1 kB per token and layer.]
+
 == Qwen4: three layers summarise, the fourth looks up
 #lead(n: 5)[*Attention.* The small table forgets details, and sparse attention needs a lot of memory. So Qwen4 mixes them.]
 #fig(s: 85%, {
@@ -140,29 +162,6 @@
 #key[No KV cache at all: equally fast after ten tokens and after a million.]
 #src[Calculated from the published models, 16-bit. Number of layers not to scale. RWKV is named after its four main parts: receptance (similar to a query), weight (how fast to forget), key and value. @peng_rwkv7_2025 @blinkdl_rwkv7g1_2026]
 #speaker-note[RWKV-7's update is a close sibling of Gated DeltaNet: fade, then correct. 13.3B: 61 layers x 66 x 4,096 numbers x 2 bytes = 33 MB. Project under the Linux Foundation AI & Data, started by Bo Peng. The architecture is from March 2025, the weights are updated regularly. RWKV-8 is experimental, without a paper or a large model so far. It adds ROSA: find the longest earlier passage that matches the current one, and suggest what followed it. That needs the earlier text, so its memory grows again.]
-
-== How much fits into a memory of fixed size?
-#skippable
-#lead(n: 5)[*Attention.* The RWKV authors hid one key sentence in a long, repetitive text. Does the model still find it at the end?]
-#fig({
-  let w = 19
-  let sx = scale-fn((0, 62), w)
-  let red = rgb("#c0392b")
-  for (i, (n, a, b)) in (([small model, 1.5B], 19.6, 26), ([twice as big, 2.9B], 35, 58)).enumerate() {
-    let y = -i * 2.3
-    lbl((-0.4, y), n, anchor: "east", size: 0.78em)
-    draw.rect((0, y - 0.65), (sx(a), y + 0.65), fill: green, stroke: none)
-    draw.rect((sx(a), y - 0.65), (sx(b), y + 0.65), fill: rgb("#e3b341"), stroke: none)
-    draw.rect((sx(b), y - 0.65), (w, y + 0.65), fill: red.lighten(20%), stroke: none)
-    lbl((sx(a) / 2, y), text(fill: white)[*always found*], size: 0.75em)
-    if i == 0 { lbl((sx(44), y), text(fill: white)[*lost*], size: 0.75em) } else { lbl((sx(46.5), y), [*sometimes*], size: 0.75em) }
-  }
-  for v in (0, 10, 20, 30, 40, 50, 60) { draw.line((sx(v), -3.1), (sx(v), -3.3), stroke: 1pt + muted); lbl((sx(v), -3.7), if v == 0 [0] else [#v,000], size: 0.65em, fill: muted) }
-  lbl((w / 2, -4.5), [length of the text in tokens], size: 0.72em)
-})
-#key[A bigger model has a bigger table, but there is always a limit. That is why Qwen4 mixes both kinds.]
-#src[RWKV-7 (March 2025), figure 7, colour borders read from the plot @peng_rwkv7_2025. "Sometimes": depends on where the sentence is hidden. No such test found for the larger models of December 2026. Reason for the mix: @qiu_design_2026]
-#speaker-note[Table sizes: 3.2 and 5.4 million numbers per conversation. Fine-tuning on long texts moved the limits only somewhat: 29,000 and 30,000 tokens reliably, clear losses from 40,000 and 50,000. The Qwen paper gives this reason for its mix: every fourth layer keeps the lookup of single tokens "that no finite-state memory reproduces exactly".]
 
 == The KV cache is a grid: layers × tokens
 #lead(n: 6)[*KV cache.* Layers that keep every token store a key and a value for each. This limits how many conversations fit on a GPU.]

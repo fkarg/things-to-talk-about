@@ -77,7 +77,7 @@
   for (x, c, t) in ((-1.5, blue, [fixed weights]), (3, accent, [weights that change while reading]), (12.6, luma(180), [KV cache (below: only the last tokens)])) { draw.rect((x, -3.8), (x + 0.45, -4.25), fill: c, stroke: none); lbl((x + 0.65, -4.02), t, anchor: "west", size: 0.7em) }
 })
 #key[Fixed size, however long the text. So far only shown in small models.]
-#src[Block sizes schematic. A 3B model read 128,000 tokens 2.7x faster than with full attention @tandon_endend_2025. Survey: @hou_continual_2026]
+#src[Block sizes schematic. Idea: @tandon_endend_2025. Survey: @hou_continual_2026]
 #speaker-note[This compresses one long context. Learning permanently, across conversations, is a separate open problem. No large release found.]
 
 == JEPA: predict meaning, not pixels

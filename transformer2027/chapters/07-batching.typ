@@ -74,30 +74,6 @@
 #src[Upper limits, calculated for Qwen3.8-27B (August 2026): 8-bit weights, one B300, 10,000 tokens per conversation, 16-bit caches read in full. Dots: memory is full. The other 48 layers use linear attention. Only decode: reading new prompts needs compute on top.]
 #speaker-note[This is the roofline model. The B300 can do 580 operations in the time it takes to load one byte. A weight needs two, a multiply and an add. So without caches, compute would become the limit at 580 / 2 = 290 users. With real caches, decode usually stays limited by bandwidth. The other 48 layers use linear attention, with a fixed 75 MB per user. That is why the cache sizes from the chapter on long conversations matter so much.]
 
-== Batch size: everyone's speed against total output
-#lead[More users means more output in total. But what does each of them notice? Measured on a real server:]
-#fig(s: 84%, {
-  let (w, h) = (17, 6.3)
-  let sx = scale-fn((0, 110), w)
-  let sy = scale-fn((0, 8000), h)
-  axes(w, h, (0, 20, 40, 60, 80, 100).map(v => (v, [#v])), ((0, [0]), (2000, [2,000]), (4000, [4,000]), (6000, [6,000]), (8000, [8,000])), sx, sy, xlabel: [*tokens per second for each user*], ylabel: [*tokens per second for all users together*])
-  // batch, median speed per user, output per GPU; the server has 8
-  let pts = ((1, 101.6, 12.1), (2, 90.1, 21), (4, 79, 36), (8, 67.9, 63), (16, 53.8, 99), (32, 39.5, 148), (64, 31.8, 238), (128, 25.6, 384), (256, 18.6, 570), (512, 12.3, 758), (1024, 8, 908)).map(((n, v, t)) => (n, sx(v), sy(8 * t)))
-  draw.line(..pts.map(((n, x, y)) => (x, y)), stroke: 3pt + blue)
-  for (n, x, y) in pts {
-    let big = n in (1, 32, 256, 1024)
-    draw.circle((x, y), radius: if big { 0.26 } else { 0.17 }, fill: if big { accent } else { blue }, stroke: 1.5pt + white)
-    if n in (2, 4, 8, 64, 128) { lbl((x + 0.25, y + 0.32), [#n], anchor: "west", size: 0.6em, fill: muted) }
-  }
-  let note(i, dx, dy, a, b) = { let (n, x, y) = pts.at(i); lbl((x + dx, y + dy), strong(a), anchor: "west", size: 0.75em); lbl((x + dx, y + dy - 0.62), b, anchor: "west", size: 0.65em) }
-  note(10, 0.5, 0.3, [batch of 1,024], [8 tokens/s each, 7,300 in total])
-  note(8, 0.5, 0.3, [batch of 256], [19 tokens/s each, 4,600 in total])
-  note(5, 0.3, 1.0, [batch of 32], [40 tokens/s each, 1,200 in total])
-  note(0, -0.4, 1.35, [alone], [102 tokens/s])
-})
-#key[256 users: about 47 times the output, but each one runs 5 times slower.]
-#src[Measured: DeepSeek-V4-Pro (April 2026) on one server with 8 B200s, 8,000 tokens in, 1,000 out, one token per pass. Totals include the time for reading the prompt, so a single user gets 97 in total. InferenceX, a public benchmark, July 2026 @semianalysis_inferencex_2026]
-
 == Separate servers for prefill and decode
 #lead[Reading a long prompt keeps a GPU busy, and everyone else has to wait. So large providers split the work.]
 #fig(s: 90%, {

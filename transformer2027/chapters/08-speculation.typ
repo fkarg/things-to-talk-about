@@ -25,8 +25,45 @@
 #src[Invented example @leviathan_fast_2022]
 #speaker-note[Why the result stays the same: for every position the big model has its own probability p, the drafter had q. A guess is kept with probability min(1, p/q). A rejected one is replaced by a sample from what is left of p after subtracting q. Together that gives exactly p. At temperature 0: keep the guess if it is the big model's top choice. Some engines also offer looser checks, and those do change the output.]
 
+== Passes go to the tokens that are hard to predict
+#lead[What does this do to a longer text? After `for (int i =`, almost everyone can guess `0`. The name of the next variable is a real decision.]
+#fig(s: 94%, {
+  let ps = ((("for",), 0), (("(", "int", "i", "=", "0", ";", "i", "<", "n"), 8), ((";", "i", "++", ")", "{", "total"), 5), (("+=", "price"), 1), (("[", "i", "]", ";"), none))
+  let x = 0
+  for (p, (toks, hard)) in ps.enumerate() {
+    let x0 = x
+    for (i, t) in toks.enumerate() {
+      let w = 0.62 + 0.27 * t.len()
+      let c = if i == hard { accent } else { green }
+      bx((x + w / 2, 0), w, 1.15, text(font: "Latin Modern Mono", t), c: c, solid: true, size: 0.72em)
+      x += w + 0.08
+    }
+    draw.line((x0 + 0.05, -0.95), (x - 0.13, -0.95), stroke: 2pt + dark)
+    lbl(((x0 + x) / 2, -1.45), [pass #(p + 1)], size: 0.62em)
+    x += 0.28
+  }
+  draw.rect((0, -2.75), (0.45, -3.2), fill: green, stroke: none); lbl((0.7, -2.97), [guessed, then only checked], anchor: "west", size: 0.75em)
+  draw.rect((0, -3.6), (0.45, -4.05), fill: accent, stroke: none); lbl((0.7, -3.82), [decided by the big model], anchor: "west", size: 0.75em)
+  lbl((25, -3.4), [22 tokens: *5 passes instead of 22*], anchor: "east", size: 0.9em)
+})
+#key[The big model spends its steps on real decisions. The obvious tokens ride along.]
+#src[Invented example. How uncertain the next token is, is called its entropy.]
+#speaker-note[The computing per token doesn't shrink: every token still goes through the big model once, plus the rejected guesses. What shrinks is the number of steps one after another. In the last pass all guesses were right, so the big model would add one more token of its own.]
+
+== Predictable text gains the most
+#lead[So the gain depends on the text: how much of it can be guessed?]
+#fig({
+  let rows = (([answers from documents], 5.87, [1.6x]), ([code], 5.58, [1.6x]), ([maths], 5.41, [1.6x]), ([summaries], 4.85, [1.4x]), ([creative writing], 3.66, [1.1x]), ([roleplay], 3.33, [1.0x]))
+  lbl((0, 1.4), [*tokens per round,* 16 guesses each], anchor: "west", size: 0.75em); lbl((17.5, 1.4), [*how much faster?*], size: 0.75em)
+  hbars(rows.map(((n, v, s)) => (n, v, [#calc.round(v, digits: 1)], blue)), 5.87, 12, h: 0.85, gap: 0.35, size: 0.8em)
+  for (i, (n, v, s)) in rows.enumerate() { lbl((17.5, -i * 1.2), strong(s), size: 0.85em) }
+})
+#key[In roleplay, 3 tokens per round only just pay for checking 16 guesses.]
+#src[Qwen3.6-35B-A3B (April 2026) with DFlash, one request. With experts, checking costs more than usual, since each guess can need other experts. Measured by Meta in November 2026 @wang_hybridspec_2026, table 1]
+#speaker-note[Choosing the number of guesses adaptively helps: roleplay then gains 1.4x and code 2x.]
+
 == Checking 12 tokens costs little more than writing 1
-#lead[Why does this pay off? Because a pass mostly waits for the weights, not for the computing.]
+#lead[Why is it so cheap to let tokens ride along? The weights have to be loaded only once for all of them.]
 #fig({
   let k = 0.29
   let block(x, y, ms, c, t) = { draw.rect((x * k, y - 0.55), ((x + ms) * k - 0.04, y + 0.55), fill: c, stroke: none); if t != none { lbl(((x + ms / 2) * k, y), text(fill: white, t), size: 0.68em) } }
@@ -41,13 +78,13 @@
   lbl((34 * k, -0.8), [*20 ms* for 5.2 tokens on average], anchor: "west", size: 0.9em)
   draw.rect((17.4, -2.3), (17.8, -2.7), fill: green, stroke: none); lbl((18.1, -2.5), [one finished token], anchor: "west", size: 0.7em)
 })
-#key[Each pass loads the weights once, no matter how many tokens it checks.]
+#key[Checking a token takes as much computing as writing it. What it saves is the loading.]
 #src[Measured: Qwen3.8-27B (August 2026), one request on an H200 (2024). Drafter: DFlash 2, explained soon. 12 = 11 guesses and the last known token. Including prompt processing: 3.3x faster. @wan_uno_2026, tables 2 and 3]
 #speaker-note[The authors sell a competing drafter, DFlash 2 is one of their baselines. Eleven guesses plus the last known token make twelve.]
 
-== The busier the GPU, the less guessing helps
-#lead[That was a single request. With many users at once, the GPU has less computing power to spare.]
-#fig({
+== Under load, only the safest guesses pay off
+#lead[With many users, the loading is already shared. Then computing starts to count.]
+#fig(s: 90%, {
   let groups = (([1 request], 15.08, 1.99, 18.13, [11 guesses], [3.3x]), ([8 requests], 16.49, 2.14, 19.84, [7 guesses], [2.6x]), ([32 requests], 18.78, 2.61, 28.18, [4 guesses], [1.7x]))
   let k = 0.155
   for (i, (n, a, d, c, g, s)) in groups.enumerate() {
@@ -61,9 +98,30 @@
   draw.line((0.4, 0), (20.5, 0), stroke: 1pt + muted)
   for (i, (c, t)) in ((luma(170), [normal pass]), (dark, [guess]), (accent, [check, and *tokens gained*])).enumerate() { draw.rect((21.2, 4 - i * 0.8), (21.65, 3.55 - i * 0.8), fill: c, stroke: none); lbl((21.9, 3.78 - i * 0.8), t, anchor: "west", size: 0.7em) }
 })
-#key[More users leave less spare compute for checking guesses.]
-#src[Time per round. A normal pass gains 1 token per request. Speedups include everything around the rounds. Same model and drafter as before. Checking 4 guesses for 32 users means 160 tokens per pass instead of 32, so computing takes longer. @wan_uno_2026, tables 2 and 3]
+#key[So busy servers guess fewer tokens, and only the likely ones.]
+#src[Time per round. A normal pass gains 1 token per request. Speedups include everything around the rounds. Same model and drafter as before. Checking 4 guesses for 32 users means 160 tokens per pass instead of 32, so computing takes longer. @wan_uno_2026, tables 2 and 3. Checking only likely guesses: @cheng_dspark_2026]
 #speaker-note[With one request, checking 11 extra tokens adds 3 ms. With 32 requests, checking only 4 extra tokens each adds 9 ms. So good servers shorten the guess under load, and some switch it off. On mixture-of-experts models checking costs more, since each guess may need other experts, but in DICE Nemotron 3.5 Super still gained about 2x at 64 requests.]
+
+== Finishing sooner also keeps the server emptier
+#lead[Tests like the last one fix the number of users. In real use, requests simply arrive, and faster ones are gone sooner.]
+#fig(s: 84%, {
+  let panel(x, title, len, c, now) = {
+    lbl((x, 5.1), title, anchor: "west", size: 0.82em)
+    let k = 0.62
+    for i in range(12) {
+      let on = i <= now and i + len > now
+      draw.rect((x + i * k, 4.2 - i * 0.42), (x + (i + len) * k, 3.88 - i * 0.42), fill: if on { c } else { c.lighten(65%) }, stroke: none)
+    }
+    draw.line((x + (now + 0.5) * k, 4.5), (x + (now + 0.5) * k, -1.2), stroke: (paint: dark, thickness: 1.5pt, dash: "dashed"))
+    lbl((x + (now + 0.5) * k, -1.65), [*#len at once*], size: 0.9em)
+    arr((x, -2.3), (x + 11, -2.3), c: muted); lbl((x + 11, -2.75), [time], anchor: "east", size: 0.65em, fill: muted)
+  }
+  panel(0, [*Without guessing:* every answer takes 6 s], 6, luma(120), 8)
+  panel(13.5, [*With guessing, 3x faster:* 2 s], 2, accent, 8)
+})
+#key[Same requests, a third as many at once. So guessing helps to avoid the load where it stops paying off.]
+#src[Invented example: one new request per second, each bar is one answer. Requests at once #sym.eq arrivals per second × seconds per answer (Little's law).]
+#speaker-note[It also works the other way round: a smaller batch makes each pass a little faster, and the guesses longer. The limit: if there are always more requests waiting than fit, the batch stays full, and guessing has to pay off at that load. Then the provider needs more GPUs anyway.]
 
 == Three ways to guess
 #lead[The guesses have to be cheap. Where do they come from?]
@@ -102,18 +160,6 @@
 #src[Same model, engine and hardware: Qwen3.8-27B (August 2026) on 4 H200s. A different test than the one with 3.3x: longer answers, temperature 1. MTP was only measured with one request. @zeng_speculative_2026]
 #speaker-note[DICE's authors propose their own method on top of EAGLE-4. The drafters were trained on different data. When another group retrained all methods on the same data, the gap between best and worst shrank from 4.6 to 1.5 (arXiv 2610.24993). This test uses temperature 1 and long outputs, so the numbers are lower than on the other slides, which use temperature 0 and at most 256 tokens.]
 
-== Predictable text gains the most
-#lead[The gain also depends on what the model is writing.]
-#fig({
-  let rows = (([answers from documents], 5.87, [1.6x]), ([code], 5.58, [1.6x]), ([maths], 5.41, [1.6x]), ([summaries], 4.85, [1.4x]), ([creative writing], 3.66, [1.1x]), ([roleplay], 3.33, [1.0x]))
-  lbl((0, 1.4), [*tokens per round,* 16 guesses each], anchor: "west", size: 0.75em); lbl((17.5, 1.4), [*how much faster?*], size: 0.75em)
-  hbars(rows.map(((n, v, s)) => (n, v, [#calc.round(v, digits: 1)], blue)), 5.87, 12, h: 0.85, gap: 0.35, size: 0.8em)
-  for (i, (n, v, s)) in rows.enumerate() { lbl((17.5, -i * 1.2), strong(s), size: 0.85em) }
-})
-#key[In roleplay, 3 tokens per round only just pay for checking 16 guesses.]
-#src[Qwen3.6-35B-A3B (April 2026) with DFlash, one request. Less gain per token than in the dense model before: each guess can need other experts, so checking costs more. Measured by Meta in November 2026 @wang_hybridspec_2026, table 1]
-#speaker-note[Choosing the number of guesses adaptively helps: roleplay then gains 1.4x and code 2x.]
-
 == Two drafters together: copy what stays, guess what is new
 #lead[When code is edited, most of the file stays the same. That part can simply be copied.]
 #fig({
@@ -131,4 +177,45 @@
 })
 #key[Both together beat either one alone, because they catch different tokens.]
 #src[Speedup when editing code, with a small Qwen3-4B (April 2025). Measured by Cohere in November 2026 @ranjan_hybridspark_2026, table 11]
-#speaker-note[Other combinations. 4-bit models: works, 2x to 3x on top for Beam in NVFP4 with DFlash 2. Prefix caching: independent, one saves prefill, the other decode. Separate prefill servers: works. Big batches: compete for the same idle compute.]
+#speaker-note[Other combinations. 4-bit models: works, 2x to 3x on top for Beam in NVFP4 with DFlash 2. Prefix caching: independent, one saves prefill, the other decode. Separate prefill servers: works. Big batches: the gain shrinks, see the slide on load.]
+
+== Guessing in levels: the gains add up, but don't multiply
+#lead[A drafter is a model too. So it can have a drafter of its own.]
+#fig(s: 94%, {
+  let toks = ("if", "x", "in", "seen", ":", "return", "cache", "[", "key", "]")
+  // How far each level gets: 4 accepted by the middle, then corrected, and so on.
+  let row(y, name, sub, c, f) = {
+    lbl((5.6, y + 0.25), strong(name), anchor: "east", size: 0.8em); lbl((5.6, y - 0.4), sub, anchor: "east", size: 0.62em, fill: muted)
+    for (i, t) in toks.enumerate() {
+      let (tt, st) = f(i, t)
+      bx((7 + i * 1.95, y), 1.8, 1, if st == "bad" { text(fill: muted, strike(raw(tt))) } else { raw(tt) }, c: if st == "bad" { luma(190) } else { c }, solid: st == "fix", dash: if st == "bad" { "dashed" } else { none }, size: 0.68em)
+    }
+  }
+  row(3, [smallest model], [guesses everything], luma(120), (i, t) => if i == 3 { ("list", "bad") } else if i == 6 { ("x", "bad") } else { (t, "ok") })
+  row(0.9, [middle model], [checks, corrects two], blue, (i, t) => if i == 3 { (t, "fix") } else if i == 6 { ("data", "bad") } else { (t, "ok") })
+  row(-1.2, [big model], [checks, corrects one], accent, (i, t) => if i == 6 { (t, "fix") } else { (t, "ok") })
+  for i in (3, 6) { arr((7 + i * 1.95, 2.4), (7 + i * 1.95, 1.5), w: 1.4pt) }
+  arr((7 + 6 * 1.95, 0.3), (7 + 6 * 1.95, -0.6), w: 1.4pt)
+})
+#key[Each level catches tokens that the one below missed. If it catches too few, it only costs time.]
+#src[Invented example, simplified. In two studies from 2026, a middle level brought 10--20% on top of good guessing @xian_viasd_2026, while a third checking level made it slower @ma_echo_2026. Both used small, older models.]
+#speaker-note[Simplified: in reality everything after a wrong guess is dropped and guessed again. A middle level helps if it is much cheaper than the big model and its guesses are accepted much more often than those of the smallest one. The gains don't multiply, because all levels guess the same easy tokens. VIA-SD uses a slimmed-down path through the big model as the middle level, and accepts some guesses without the big model, so its output can differ slightly. ECHO checks after layer 6, 12 and 32: the extra level caused 19 percent more full checks. I found no test on a large model of 2026.]
+
+== The drafter doesn't have to share the GPU
+#lead[So far, the big model waits while the drafter works. But guessing can also run on another GPU, or on the CPU.]
+#fig(s: 92%, {
+  let bl(x, y, w, c, t) = { draw.rect((x, y - 0.5), (x + w - 0.08, y + 0.5), fill: c, stroke: none); lbl((x + w / 2, y), text(fill: white, t), size: 0.68em) }
+  let res(y, t) = lbl((22.4, y), t, anchor: "west", size: 0.85em)
+  lbl((22.4, 3.7), [*faster than \ no guessing*], anchor: "west", size: 0.62em, fill: muted)
+  lbl((0, 3.6), [*Taking turns*], anchor: "west", size: 0.82em)
+  for i in range(4) { bl(3.2 + i * 4.7, 2.5, 1, dark, text(size: 0.75em)[guess]); bl(4.2 + i * 4.7, 2.5, 3.7, accent, [check #(i + 1)]) }
+  lbl((2.9, 2.5), [GPU], anchor: "east", size: 0.72em); res(2.5, [*3.4x*])
+  lbl((0, 0.8), [*At the same time:* the drafter already prepares the next round], anchor: "west", size: 0.82em)
+  for i in range(5) { bl(3.2 + i * 3.7, -0.3, 3.7, accent, [check #(i + 1)]); bl(3.2 + i * 3.7, -1.5, 3.7, dark, [guess for #(i + 2)]) }
+  lbl((2.9, -0.3), [GPU], anchor: "east", size: 0.72em); lbl((2.9, -1.5), [drafter], anchor: "east", size: 0.72em)
+  lbl((22.4, -0.4), [#text(size: 1.25em)[*3.8x*] second GPU], anchor: "west", size: 0.68em); lbl((22.4, -1.5), [#text(size: 1.25em)[*3.5x*] CPU], anchor: "west", size: 0.68em)
+  arr((3.2, -2.6), (21.7, -2.6), c: muted); lbl((21.7, -3.05), [time], anchor: "east", size: 0.65em, fill: muted)
+})
+#key[A second GPU adds 12%. The CPU only 3%, but it comes for free.]
+#src[Block lengths schematic. The drafter doesn't know the result yet, so it prepares guesses for several possible outcomes. Gemma 4 26B-A4B (April 2026), one request, on H100s (2022). Measured by IBM in November 2026 @hersche_papaspec_2026, table 4. Similar idea: @kumar_ssd_2026]
+#speaker-note[There is little to gain here because the drafter is already fast: if it needs 2 of 20 ms, hiding it saves at most about 10 percent. The time hidden behind the check can also go into better guesses. That is where part of the gain comes from: the drafter runs some of its layers several times. On the CPU there is less time for that, so fewer outcomes are prepared: they contain the right one 54 instead of 85 percent of the time.]

@@ -72,9 +72,9 @@ So far: A token now needs only a few of the weights. But attention still looks a
 3. Linear attention: a memory that doesn't grow
 4. How linear attention works: write into a table, then ask it
 5. Gated DeltaNet: what if a fact changes?
-6. Qwen4: three layers summarise, the fourth looks up
-7. (+) RWKV: what if no layer keeps the tokens?
-8. (+) How much fits into a memory of fixed size?
+6. Mamba: the same kind of table, a simpler update
+7. Qwen4: three layers summarise, the fourth looks up
+8. (+) RWKV: what if no layer keeps the tokens?
 9. The KV cache is a grid: layers × tokens
 10. Smaller cells: share keys and values, or compress them
 11. DeepSeek V4.1 does all three: 55x smaller
@@ -89,10 +89,13 @@ So far: The design is leaner now: fewer weights per token and a smaller KV cache
 3. Quantization: fewer bits per weight
 4. How 4 bits can be enough: a shared scale
 5. Why the groups are small: one large weight ruins the rest
-6. A 4-bit file doesn't mean 4-bit arithmetic
-7. What multiplying in 4 bits brings
-8. Even a "4-bit" model still does a lot in 8 and 16 bits
-9. What do fewer bits cost in quality?
+6. NVFP4: the range of 8 bits, for 4.5 bits per weight
+7. Multiply in 4 bits, add up in 32
+8. A 4-bit file doesn't mean 4-bit arithmetic
+9. What multiplying in 4 bits brings
+10. Why nearly all weights are in the experts
+11. Even a "4-bit" model still does a lot in 8 and 16 bits
+12. What do fewer bits cost in quality?
 
 ### 7. One GPU, many users
 So far: In decode, one user keeps the memory bus busy, while most of the computing power waits. **Can others use the GPU at the same time?**
@@ -100,28 +103,33 @@ So far: In decode, one user keeps the memory bus busy, while most of the computi
 1. Batching: one trip to memory, many tokens
 2. Continuous batching: no empty seats
 3. More users: more output, until bandwidth or memory runs out
-4. Batch size: everyone's speed against total output
-5. Separate servers for prefill and decode
-6. Prefix caching: reuse until the first difference
-7. An agent resends everything, at every step
+4. Separate servers for prefill and decode
+5. Prefix caching: reuse until the first difference
+6. An agent resends everything, at every step
 
 ### 8. Speculative decoding: guessing ahead
 So far: In a batch, many users share each load of the weights. But everyone still gets only one token per pass. **Can one user get several?**
 
 1. Speculative decoding: guess, then check at once
-2. Checking 12 tokens costs little more than writing 1
-3. The busier the GPU, the less guessing helps
-4. Three ways to guess
-5. Which method is fastest?
-6. Predictable text gains the most
-7. Two drafters together: copy what stays, guess what is new
+2. Passes go to the tokens that are hard to predict
+3. Predictable text gains the most
+4. Checking 12 tokens costs little more than writing 1
+5. Under load, only the safest guesses pay off
+6. Finishing sooner also keeps the server emptier
+7. Three ways to guess
+8. Which method is fastest?
+9. Two drafters together: copy what stays, guess what is new
+10. Guessing in levels: the gains add up, but don't multiply
+11. The drafter doesn't have to share the GPU
 
 ### 9. Speed, price or quality?
 So far: There are three big levers: fewer bits, bigger batches and guessing ahead. **What do they add up to, and who benefits?**
 
-1. Same GPU, three times the output
+1. Fast for each user, or a lot for everyone?
 2. What does each technique change for the user?
 3. Your own GPU, or an API?
+4. Local AI is built for one user, not for a swarm
+5. Inference gets cheaper with scale, on nearly every axis
 
 ### 10. Systems around the model
 So far: A model turns text into more text, and we know what makes that fast and cheap. **How does this become an agent that edits files and searches documents?**
@@ -155,7 +163,6 @@ So far: Better designs, better serving and better training all save work. **What
 2. The price of answering a hard science question
 3. Just possible today, cheap in a year
 4. The best score does not get steadily cheaper
-5. Local models catch up on single questions
 
 ### 13. Active research
 So far: All models so far write one token after another, and their weights stay fixed while they run. **Does it have to be that way? And what goes on inside?**

@@ -70,7 +70,7 @@
 })
 #key[If something is only just affordable, wait a few months.]
 #src[Not the same average as the 3 cents before: this one follows a score from the day it is first reached. Five benchmarks: rates fitted by Epoch AI @epoch_plunging_2026, added up over time by me. Prices, not costs: competition and margins are in there.]
-#speaker-note[The drop is fastest at the start: about 75x a year when brand new, 9x after one year, under 5x after two. Another estimate is 5 to 10x a year overall (Gundlach et al., arXiv 2511.23455).]
+#speaker-note[The drop is fastest at the start: about 75x a year when brand new, 9x after one year, under 5x after two.]
 
 == The best score does not get steadily cheaper
 #lead[So known abilities get cheap quickly. What about the best score there is?]
@@ -94,20 +94,3 @@
 })
 #key[Solving a third got 300x cheaper. The best score has no such trend.]
 #src[FrontierMath tiers 1--3, a test with very hard maths problems. Shown on the day prices were recorded. Released: o4-mini April 2025, GPT-5 mini August, GPT-5 Pro October, Claude Opus 4.6 February 2026, GPT-5.4 Pro March, GPT-5.6 Sol July. Calculated from Epoch AI's data @roodman_inferencecost_2026]
-
-== Local models catch up on single questions
-#lead[Prices are one side. How far do you get with a model on your own laptop?]
-#skippable
-#fig({
-  lbl((0, 1.5), [Chat and exam questions where the local model keeps up with the best], anchor: "west", size: 0.8em)
-  for (i, (yr, v)) in (([*2023:* Mixtral 8x7B (Dec)], 23.2), ([*2024:* Llama 3.1 8B (Jul)], 48.7), ([*2025:* GPT-OSS-120B (Aug)], 71.3)).enumerate() {
-    let y = -i * 1.8
-    lbl((-0.4, y), yr, anchor: "east", size: 0.78em)
-    draw.rect((0, y - 0.55), (14, y + 0.55), fill: luma(232), stroke: none)
-    draw.rect((0, y - 0.55), (14 * v / 100, y + 0.55), fill: accent, stroke: none)
-    lbl((14.4, y), [*#calc.round(v)%*], anchor: "west", size: 0.95em)
-  }
-})
-#key[In 2025, a high-end laptop was enough for 7 out of 10 questions.]
-#src[Single questions, best local model of each year, 2025 on an Apple M4 Max. No newer data found. @saadfalcon_intelligence_2025]
-#speaker-note[Accuracy per watt rose 5.3x in those two years, from better models and better chips. Long agent tasks are a different matter, those were not tested.]
