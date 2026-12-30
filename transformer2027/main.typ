@@ -14,17 +14,23 @@
 #include "chapters/02-transformer.typ"
 #include "chapters/03-limits.typ"
 #include "chapters/04-models.typ"
-#include "chapters/05-inference.typ"
-#include "chapters/06-systems.typ"
-#include "chapters/07-training.typ"
-#include "chapters/08-efficiency.typ"
-#include "chapters/09-limitations.typ"
-#include "chapters/10-research.typ"
-#include "chapters/11-access.typ"
-#include "chapters/12-recap.typ"
+#include "chapters/05-long-context.typ"
+#include "chapters/06-quantization.typ"
+#include "chapters/07-batching.typ"
+#include "chapters/08-speculation.typ"
+#include "chapters/09-tradeoffs.typ"
+#include "chapters/10-systems.typ"
+#include "chapters/11-training.typ"
+#include "chapters/12-efficiency.typ"
+#include "chapters/13-research.typ"
+#include "chapters/14-limitations.typ"
+#include "chapters/15-access.typ"
+#include "chapters/16-recap.typ"
 
 #show: appendix
 
 == Sources <touying:unoutlined>
 #set text(size: 8.5pt)
-#columns(2, bibliography("../references.bib", title: none, style: "ieee"))
+// IEEE style drops the date of @misc entries, which is what Zotero makes of arXiv papers.
+#let zotero = bytes(read("../references.bib").replace("@misc{", "@report{"))
+#columns(2, bibliography((zotero, "sources.bib"), title: none, style: "ieee"))

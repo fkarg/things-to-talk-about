@@ -1,6 +1,7 @@
 #import "../theme.typ": *
 
 = From text to tokens and back
+// (+) in the corner marks slides that can be skipped live.
 
 == The whole loop
 #fig({
@@ -9,15 +10,15 @@
     bx((x, 0), 3.8, 1.5, s, c: c, size: 0.8em)
   }
   for i in range(4) { arr((xs.at(i) + 2, 0), (xs.at(i + 1) - 2, 0)) }
-  arr((20.8, -0.85), (20.8, -3), (0, -3), (0, -0.85), c: accent, w: 2.5pt)
-  lbl((10.4, -2.45), [append it and go again], size: 0.8em)
+  arr((20.8, -0.85), (20.8, -3), (5.2, -3), (5.2, -0.85), c: accent, w: 2.5pt)
+  lbl((13, -2.45), [append the chosen token and run the model again], size: 0.8em)
 })
-#key[A language model outputs probabilities for the next token. Everything else is built around that.]
-#speaker-note[The model keeps no state between requests. Everything it knows about you is in the text.]
+#key[The model only outputs probabilities for the next token. The loop around it writes the text.]
+#speaker-note[The model keeps no state between requests. Everything it knows about you is in the text. The new token is turned back into letters only to show it to you.]
 
 == Tokens
 #fig({
-  let toks = (("Not", 3673, 2.6), ("␣all", 477, 2.6), ("␣heroes", 10281, 4.6), ("␣wear", 5806, 3.4), ("␣cap", 1451, 2.8), ("es", 274, 1.9), (".", 13, 1.5))
+  let toks = (("Not", 2536, 2.6), ("␣all", 660, 2.6), ("␣heroes", 22194, 4.6), ("␣wear", 9558, 3.4), ("␣cap", 1994, 2.8), ("es", 287, 1.9), (".", 13, 1.5))
   let x = 0
   lbl((11, 2.6), ["Not all heroes wear capes."], size: 1.1em)
   arr((11, 1.9), (11, 1.1))
@@ -31,21 +32,84 @@
 })
 #key[The model gets the token numbers, never the letters.]
 #speaker-note[That is why spelling questions are hard. The list of possible tokens is fixed: about 248,000 for Qwen4-35B. It is usually learned by merging frequent pairs of characters.]
-#src[Token numbers of GPT-2. Every model family has its own list. @shibata_byte_1999]
+#src[Token numbers of Qwen4-35B (December 2026), the example model in most of this talk. Every model family has its own list. @shibata_byte_1999]
 
-== Embeddings
-#align(center, image("../img/gpt2-token-embeddings-wte-2.png", height: 68%))
-A token number picks one row of a learned table. That row, a vector, is what the model works with.
-#src[Image: @alammar_illustrated_2019]
+== Embeddings: each token number picks a row of a table
+#lead[A token number means nothing by itself. So the first step inside the model is a table lookup.]
+#fig({
+  let rows = ("0", "1", "2", "...", "9558", "...", "248,319")
+  let (x0, s, n) = (8.6, 0.62, 12)
+  bx((1.4, -2.3), 2.8, 1.2, raw("␣wear"), c: blue, size: 0.9em)
+  arr((2.9, -2.3), (3.9, -2.3))
+  lbl((4.9, -2.3), strong("9558"), size: 0.9em)
+  arr((5.9, -2.3), (6.9, -2.3), c: accent)
+  for (i, r) in rows.enumerate() {
+    let y = -i * 0.76
+    if i != 4 { lbl((x0 - 0.2, y), r, anchor: "east", size: 0.6em, fill: muted) }
+    if r != "..." { for c in range(n) { draw.rect((x0 + c * s, y - 0.29), (x0 + c * s + s * 0.86, y + 0.29), stroke: none, fill: if i == 4 { accent } else { blue.lighten(75%) }) } }
+    else { lbl((x0 + n * s / 2, y), [...], fill: muted) }
+  }
+  draw.line((x0, 0.7), (x0 + n * s - 0.1, 0.7), stroke: 1.5pt + muted)
+  lbl((x0 + n * s / 2, 1.15), [2,048 learned numbers per row], size: 0.7em)
+  lbl((x0 + n * s / 2, -5.45), [one row for each of the 248,320 token numbers], size: 0.7em)
+  arr((x0 + n * s + 0.2, -3.04), (x0 + n * s + 1.4, -3.04), c: accent, w: 2.5pt)
+  lbl((x0 + n * s + 1.7, -3.04), [the token's *vector:* \ what the model works with], anchor: "west", size: 0.75em)
+})
+#v(0.3em)
+#key[From here on, a token is a list of 2,048 numbers.]
+#src[Sizes of Qwen4-35B]
+#speaker-note[The rows are learned during training. Tokens used in similar ways end up with similar rows.]
 
-== Output: a probability for every token
-#align(center, image("../img/decoding_strategy.png", height: 78%))
-#src[Image: @cohereaidocs_topk_2022]
+== Output: one probability for every possible token
+#fig({
+  lbl((3.6, 1.9), [The name of that country is the ...], size: 0.85em)
+  arr((3.6, 1.3), (3.6, 0.4))
+  bx((3.6, -0.5), 4, 1.5, [*model*], c: accent, size: 0.85em)
+  arr((5.8, -0.5), (7.4, -0.5))
+  draw.translate((12.4, 1.9))
+  hbars((([United], 12, [12%], blue), ([Netherlands], 2.7, [2.7%], blue), ([Czech], 1.9, [1.9%], blue), ([U], 1.8, [1.8%], blue), ([all the others together], 81.6, [81.6%], luma(185))), 81.6, 9.5, h: 0.85, gap: 0.35)
+})
+#key[Not one answer, but a score for every token in the vocabulary.]
+#src[Percentages: example by @cohereaidocs_topk_2022. Vocabulary sizes differ: Qwen4 has 248,320 entries, DeepSeek V4.1 (September 2026) 129,280.]
 
-== Temperature, top-k and top-p
-#align(center, stack(spacing: 0.6em,
-  image("../img/decoding_topk.png", height: 40%),
-  image("../img/decoding_topp.png", height: 40%),
-))
-#src[Images: @cohereaidocs_topk_2022]
-#speaker-note[Temperature reshapes the probabilities. Top-k and top-p cut off the unlikely tail.]
+== Temperature: how strongly the favourite wins
+#lead[The model has given its probabilities. Before one token is drawn, a setting called temperature can reshape them.]
+#fig({
+  let p = (0.40, 0.25, 0.15, 0.10, 0.06, 0.04)
+  for (j, (T, name)) in ((0.5, [*temperature 0.5*]), (1, [*1:* unchanged]), (1.5, [*temperature 1.5*])).enumerate() {
+    let q = p.map(v => calc.pow(v, 1 / T)); let z = q.sum()
+    let x0 = j * 8.7
+    for (i, v) in q.enumerate() {
+      let h = v / z * 9
+      draw.rect((x0 + i * 1.15, 0), (x0 + i * 1.15 + 0.95, h), fill: if i == 0 { accent } else { blue }, stroke: none)
+      lbl((x0 + i * 1.15 + 0.48, h + 0.35), [#calc.round(v / z * 100)%], size: 0.6em)
+      lbl((x0 + i * 1.15 + 0.48, -0.4), ("A", "B", "C", "D", "E", "F").at(i), size: 0.6em, fill: muted)
+    }
+    draw.line((x0 - 0.1, 0), (x0 + 6.9, 0), stroke: 1pt + muted)
+    lbl((x0 + 3.4, -1.3), name, size: 0.8em)
+  }
+})
+#key[Temperature changes how big the lead is, never who leads.]
+#src[Six possible next tokens, invented probabilities. Each is raised to the power 1/temperature, then rescaled to add up to 100%.]
+#speaker-note[At temperature 0 the favourite always wins. Even then, results can differ between runs, because the order of additions on the GPU changes with the batch.]
+
+== Top-k and top-p: cut off the unlikely tail
+#lead[The second setting: which tokens may be drawn at all?]
+#fig({
+  let p = (40, 25, 15, 10, 6, 4)
+  let panel(x0, title, keep, extra) = {
+    lbl((x0, 5.6), title, anchor: "west", size: 0.8em)
+    for (i, v) in p.enumerate() {
+      let c = if i < keep { accent } else { luma(215) }
+      draw.rect((x0 + i * 1.6, 0), (x0 + i * 1.6 + 1.35, v * 0.105), fill: c, stroke: none)
+      lbl((x0 + i * 1.6 + 0.68, v * 0.105 + 0.35), [#v%], size: 0.65em, fill: if i < keep { dark } else { muted })
+      if extra != none { lbl((x0 + i * 1.6 + 0.68, -0.45), [#p.slice(0, i + 1).sum()], size: 0.65em, fill: if i < keep { dark } else { muted }) }
+    }
+    draw.line((x0 - 0.1, 0), (x0 + 9.5, 0), stroke: 1pt + muted)
+  }
+  panel(0, [*top-k = 3:* always the best three], 3, none)
+  panel(13.5, [*top-p = 0.85:* until 85% is reached], 4, true)
+  lbl((13.2, -0.45), [sum so far], anchor: "east", size: 0.6em, fill: muted)
+})
+#key[Then draw one of the orange tokens at random. Likelier ones win more often.]
+#src[Invented probabilities. Defaults of Qwen4-35B: temperature 1.0, top-k 20, top-p 0.95. @cohereaidocs_topk_2022]

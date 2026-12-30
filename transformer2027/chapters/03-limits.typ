@@ -1,11 +1,13 @@
 #import "../theme.typ": *
 
 = What limits a model
+#sofar[For each new token, every layer looks back at all earlier tokens and then does some computing of its own.][What does this cost, and what does the hardware wait for?]
 
 == Four things a chip can run out of
+#lead[To see what a model waits for, look at the chip it runs on.]
 #fig({
   draw.rect((-0.8, 3.2), (16.8, -3.2), stroke: 1.5pt + muted, radius: 0.2)
-  lbl((8, 3.8), [one NVIDIA B300], fill: muted)
+  lbl((8, 3.8), [one GPU: NVIDIA B300 (2025)], fill: muted)
   bx((2.6, 0), 5, 4.6, [*Memory* \ how much fits? \ 288 GB], c: blue, size: 0.8em)
   bx((13.4, 0), 5, 4.6, [*Compute* \ how fast? \ 4,500 trillion \ operations/s], c: green, size: 0.8em)
   arr((5.3, 0), (10.7, 0), c: accent, w: 14pt)
@@ -15,10 +17,11 @@
   lbl((19.5, 0.9), [*Links*], size: 0.8em); lbl((19.5, -0.9), [1.8 TB/s], size: 0.8em)
 })
 #key[At every step of this talk: what is the hardware waiting for?]
-#src[Operations on 8-bit numbers, without the "sparsity" doubling in NVIDIA's headline figures. Links: both directions together. B200: same speed, 180 GB. #link("https://epoch.ai/data/machine-learning-hardware")[Epoch AI hardware data]]
+#src[Operations on 8-bit numbers, without the "sparsity" doubling in NVIDIA's headline figures. Links: both directions together. B200: same speed, 180 GB. @epoch_hardware_2026]
 
 == Prefill and decode are different jobs
-#fig({
+#lead[A request has two phases: read the prompt, then write the answer. They wait for different things.]
+#fig(s: 90%, {
   let W = 22
   let lane(y, name, segs, c) = {
     lbl((-0.4, y), name, anchor: "east", size: 0.75em)
@@ -36,10 +39,10 @@
   draw.rect((8, -6.75), (8.5, -7.15), fill: luma(238), stroke: none); lbl((8.7, -6.95), [idle], anchor: "west", fill: muted)
 })
 #key[Every pass loads all the weights. Prefill shares that between thousands of tokens.]
-#src[To scale, but idealised: Qwen3.8-27B, 8-bit, one user on one B300. Only weights and their multiplications are counted. @pope_efficiently_2022, #link("https://jax-ml.github.io/scaling-book/inference/")[How To Scale Your Model]]
+#src[To scale, but idealised: Qwen3.8-27B (August 2026), 8-bit, one user on one B300. Only weights and their multiplications are counted. @pope_efficiently_2022 @scalingbook_inference_2025]
 #speaker-note[Prefill waits for compute, decode for memory bandwidth. Reading 27 GB at 7.75 TB/s takes 3.5 ms. The compute for one token takes 0.012 ms, for 4,000 tokens 48 ms. Real GPUs reach maybe half of this.]
 
-== Is it latency or bandwidth?
+== Decode waits for bandwidth, not latency
 #fig({
   let W = 21
   lbl((0, 1.3), [One decode pass: 3.5 ms], anchor: "west", size: 0.85em)
@@ -47,47 +50,27 @@
   draw.rect((0, -0.6), (0.05, 0.6), fill: dark, stroke: none)
   lbl((W / 2, 0), text(fill: white)[*transferring 27 GB: the bus is full the whole time*], size: 0.8em)
   arr((0.6, -1.5), (0.03, -0.7)); lbl((0.8, -1.6), [latency: waiting for the first byte, under 0.01 ms], anchor: "west", size: 0.75em)
+  lbl((0, -2.7), [*What gives more tokens per second?*], anchor: "west", size: 0.8em)
   let row(y, ok, what, why) = {
     lbl((0, y), if ok { text(fill: green)[*✓*] } else { text(fill: accent)[*×*] }, anchor: "west", size: 1em)
     lbl((1, y), strong(what), anchor: "west", size: 0.8em)
     lbl((10.6, y), why, anchor: "west", size: 0.75em)
   }
-  row(-3.3, false, [more parallel reads, prefetching], [these hide latency, and are already in use])
-  row(-4.4, true, [move fewer bytes], [fewer bits per weight, mixture of experts])
-  row(-5.5, true, [share each read], [more users, guessing several tokens])
-  row(-6.6, true, [add more buses], [split the model over several GPUs])
+  row(-3.7, false, [more parallel reads, prefetching], [these hide latency, and are already in use])
+  row(-4.7, true, [move fewer bytes], [fewer bits per weight, mixture of experts])
+  row(-5.7, true, [share each read], [more users, guessing several tokens])
+  row(-6.7, true, [add more buses], [split the model over several GPUs])
 })
-#key[Bandwidth. The order of reads is known in advance, so latency is easy to hide.]
+#key[The bus is busy the whole time. So move fewer bytes, or use them more often.]
 #src[Same example as before: Qwen3.8-27B, 8-bit, one B300. Latency is an order of magnitude, not a B300 measurement.]
-#speaker-note[Latency comes back when the model is split: the GPUs have to exchange results in every layer, in many small messages. That limits how far splitting helps a single user.]
+#speaker-note[The order of reads is known in advance, so latency is easy to hide. It comes back when the model is split: the GPUs have to exchange results in every layer, in many small messages. That limits how far splitting helps a single user.]
 
-== FlashAttention: same result, less traffic
+== What would doubling each resource buy?
+#lead[The same example once more: what would better hardware change?]
 #fig({
-  let s = 0.42
-  let grid(x, on) = for r in range(12) { for c in range(12) {
-    draw.rect((x + c * s, -r * s), (x + c * s + s * 0.88, -r * s - s * 0.88), stroke: none, fill: if on(r, c) { accent } else { luma(228) })
-  } }
-  lbl((0, 1.1), [*Direct:* write the whole score table], anchor: "west", size: 0.8em)
-  grid(0, (r, c) => true)
-  arr((5.4, -2.4), (7.6, -2.4), c: accent, w: 9pt); arr((7.6, -3.3), (5.4, -3.3), c: accent, w: 9pt)
-  bx((9.3, -2.8), 3, 2.4, [GPU \ memory], c: blue, size: 0.75em)
-  draw.translate((14, 0))
-  lbl((0, 1.1), [*FlashAttention:* one tile at a time], anchor: "west", size: 0.8em)
-  grid(0, (r, c) => calc.quo(r, 4) == 1 and calc.quo(c, 4) == 1)
-  draw.rect((4 * s - 0.06, -4 * s + 0.06), (8 * s, -8 * s), stroke: 2pt + dark)
-  arr((5.4, -2.8), (7.6, -2.8), c: accent, w: 1.6pt)
-  bx((9.7, -2.8), 3.8, 3, [small, fast \ memory \ on the chip], c: green, size: 0.75em)
-  lbl((9.7, -5.1), [keep a running sum, \ drop the tile], size: 0.65em, fill: muted)
-})
-#key[Not an approximation. Every score is still computed, but the table is never stored.]
-#src[For 100,000 tokens the table would take 20 GB per head (16-bit). @dao_flashattention_2022, version 4: #link("https://arxiv.org/abs/2603.05451")[Zadouri et al. 2026]]
-#speaker-note[It saves memory traffic, not arithmetic: twice the tokens is still four times the scores. FlashAttention-4 (March 2026) reaches up to 1,613 trillion 16-bit operations per second on a B200, 71 percent of the peak. It was needed because the B200 doubled matrix multiplication, but not the softmax and on-chip bandwidth, so those became the bottleneck. NVIDIA's own library is about as fast by now.]
-
-== What would doubling each one buy?
-#fig({
-  let cols = (([Prefill], [speed]), ([Decode], [speed, one user]), ([Decode], [speed, full GPU]), ([Capacity], [users that fit]))
+  let cols = (([Prefill], [speed]), ([Decode, one user], [tokens/s]), ([Decode, full GPU], [tokens/s in total]), ([Capacity], [users that fit]))
   let rows = (([2x compute], (2, 1, 1, 1)), ([2x bandwidth], (1, 2, 2, 1)), ([2x memory], (1, 1, 1.1, 2.1)), ([a second GPU], (2, 2, 2.1, 2.1)))
-  for (j, (a, b)) in cols.enumerate() { lbl((7 + j * 5, 1.9), strong(a), size: 0.85em); lbl((7 + j * 5, 1.25), b, size: 0.65em, fill: muted) }
+  for (j, (a, b)) in cols.enumerate() { lbl((7 + j * 5, 1.9), strong(a), size: 0.68em); lbl((7 + j * 5, 1.25), b, size: 0.65em, fill: muted) }
   for (i, (r, vs)) in rows.enumerate() {
     lbl((3.8, -i * 1.7), strong(r), anchor: "east", size: 0.85em)
     for (j, v) in vs.enumerate() {
@@ -97,12 +80,13 @@
   }
 })
 #key[Only the resource you are waiting for makes a difference.]
-#src[Upper limits, calculated: Qwen3.8-27B, 8-bit, one B300, 4,000-token prompts. Full GPU: 357 users with 10,000 tokens each. The second GPU assumes that the links keep up.]
+#src[Upper limits, calculated: Qwen3.8-27B, 8-bit, one B300, 4,000-token prompts. Full GPU: 357 users with 10,000 tokens each, caches in 16 bits. Decode only, so new prompts would need compute on top. The second GPU assumes that the links keep up.]
 #speaker-note[Training is mostly limited by compute, and by the links between thousands of chips.]
 
-== Ten years of GPUs
+== Ten years of GPUs: memory bandwidth fell behind compute
 #skippable
-#fig({
+#lead[Decode waits for bandwidth. Is new hardware solving that?]
+#fig(s: 86%, {
   let (w, h) = (17, 7)
   let sx = scale-fn((2017, 2027), w)
   let sy = scale-fn((1, 40), h, log: true)
@@ -119,4 +103,4 @@
 })
 #v(0.3em)
 #key[Bandwidth lagged behind compute until 2025, and only now catches up a little.]
-#src[16-bit compute, no sparsity. Fewer bits per number made compute grow faster still. #link("https://epoch.ai/data/machine-learning-hardware")[Epoch AI hardware data]]
+#src[16-bit compute, no sparsity. Fewer bits per number made compute grow faster still. @epoch_hardware_2026]

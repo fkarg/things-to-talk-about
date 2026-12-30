@@ -1,6 +1,8 @@
 # Transformer talk, 2026 rewrite: outline and sources
 
-Status: first version of every slide is in `chapters/`. Dashed TODO boxes mark missing figures.
+Status: third version, regrouped by topic on 30 December 2026. The numbered lists are the slide titles.
+
+Rules for slides: one idea each, understandable without the speaker. The title says what the slide shows. Models carry a month and year. Invented numbers are labelled as invented.
 
 **Audience:** programmers who use LLMs heavily. They have heard "KV cache" and "weights", but don't know ML terminology.
 
@@ -11,54 +13,208 @@ Status: first version of every slide is in `chapters/`. Dashed TODO boxes mark m
 **The thread:** at every step, ask what the hardware is waiting for. Each technique then answers "which bottleneck does this move, and what does it cost?"
 
 Simplify where little accuracy is lost, and say so once instead of hedging every slide.
-Sources are citation keys in `references.bib` (from Zotero) or URLs. (vendor) marks claims by the maker of the thing being measured.
+Citations on slides are always a number in brackets. Papers come from `references.bib` (Zotero, not committed), web pages and recent papers from `sources.bib`. (vendor) marks claims by the maker of the thing being measured.
 
-| # | Chapter |
-|---|---|
-| 1 | From text to tokens and back |
-| 2 | Inside the transformer |
-| 3 | What limits a model |
-| 4 | Two current models in detail |
-| 5 | Inference engineering |
-| 6 | Systems around the model |
-| 7 | How a model is made |
-| 8 | Efficiency trends |
-| 9 | Limitations and oddities |
-| 10 | Active research |
-| 11 | Recap |
+## Chapters and slides
 
-## 1. From text to tokens and back
-1. The whole loop on one slide: text, tokens, model, probabilities, pick one, repeat
-2. Tokens and vocabulary (keep the "Not all heroes wear capes" example)
-3. Embeddings: a token becomes a vector
-4. Output: a probability for every token in the vocabulary
-5. Temperature, top-k, top-p (keep the Cohere figures)
+Each chapter opens with one line on what is known so far and the question that comes next. Most slides open with a line that ties them to the slide before.
+
+### 1. From text to tokens and back
+1. The whole loop
+2. Tokens
+3. Embeddings: each token number picks a row of a table
+4. Output: one probability for every possible token
+5. Temperature: how strongly the favourite wins
+6. Top-k and top-p: cut off the unlikely tail
+
+### 2. Inside the transformer
+So far: The model gets token numbers and returns a probability for every possible next token. **What happens in between?**
+
+1. The original Transformer Architecture, 2017
+2. Attention is a lookup
+3. (+) The formula
+4. Many heads: several lookups at the same time
+5. RoPE: position becomes rotation
+6. Why rotate? Only the distance counts
+7. Only looking back
+8. The KV cache
+9. One modern block
+10. How wide is all this?
+
+### 3. What limits a model
+So far: For each new token, every layer looks back at all earlier tokens and then does some computing of its own. **What does this cost, and what does the hardware wait for?**
+
+1. Four things a chip can run out of
+2. Prefill and decode are different jobs
+3. Decode waits for bandwidth, not latency
+4. What would doubling each resource buy?
+5. (+) Ten years of GPUs: memory bandwidth fell behind compute
+
+### 4. Two current models in detail
+So far: The standard design uses every weight for every token. Loading them all is what decode waits for. **How do current models get by with less?**
+
+1. Two models, two jobs
+2. What has changed since the standard design
+3. Mixture of experts: store a lot, run a little
+4. Recognising a name costs several layers
+5. The table sits in ordinary RAM
+6. The residual stream gets crowded
+7. Four residual streams keep early results readable
+8. DeepSeek V4.1: the prompt only needs half the layers
+9. Looping: use the same layers three times
+10. Will looping become the default?
+
+### 5. Remembering long conversations
+So far: A token now needs only a few of the weights. But attention still looks at every earlier token, and the KV cache grows with each one. **How can a model handle a million tokens?**
+
+1. FlashAttention: same result, less traffic
+2. Sparse attention: an index over the past
+3. Linear attention: a memory that doesn't grow
+4. How linear attention works: write into a table, then ask it
+5. Gated DeltaNet: what if a fact changes?
+6. Qwen4: three layers summarise, the fourth looks up
+7. (+) RWKV: what if no layer keeps the tokens?
+8. (+) How much fits into a memory of fixed size?
+9. The KV cache is a grid: layers × tokens
+10. Smaller cells: share keys and values, or compress them
+11. DeepSeek V4.1 does all three: 55x smaller
+12. What every user brings along: their KV cache
+13. What does each technique save, and what does it cost?
+
+### 6. Running a model: size and speed
+So far: The design is leaner now: fewer weights per token and a smaller KV cache. **You have downloaded such a model. Does it fit, and how fast does it run?**
+
+1. First, everything has to fit into memory
+2. Then, only the weights in use set the speed
+3. Quantization: fewer bits per weight
+4. How 4 bits can be enough: a shared scale
+5. Why the groups are small: one large weight ruins the rest
+6. A 4-bit file doesn't mean 4-bit arithmetic
+7. What multiplying in 4 bits brings
+8. Even a "4-bit" model still does a lot in 8 and 16 bits
+9. What do fewer bits cost in quality?
+
+### 7. One GPU, many users
+So far: In decode, one user keeps the memory bus busy, while most of the computing power waits. **Can others use the GPU at the same time?**
+
+1. Batching: one trip to memory, many tokens
+2. Continuous batching: no empty seats
+3. More users: more output, until bandwidth or memory runs out
+4. Batch size: everyone's speed against total output
+5. Separate servers for prefill and decode
+6. Prefix caching: reuse until the first difference
+7. An agent resends everything, at every step
+
+### 8. Speculative decoding: guessing ahead
+So far: In a batch, many users share each load of the weights. But everyone still gets only one token per pass. **Can one user get several?**
+
+1. Speculative decoding: guess, then check at once
+2. Checking 12 tokens costs little more than writing 1
+3. The busier the GPU, the less guessing helps
+4. Three ways to guess
+5. Which method is fastest?
+6. Predictable text gains the most
+7. Two drafters together: copy what stays, guess what is new
+
+### 9. Speed, price or quality?
+So far: There are three big levers: fewer bits, bigger batches and guessing ahead. **What do they add up to, and who benefits?**
+
+1. Same GPU, three times the output
+2. What does each technique change for the user?
+3. Your own GPU, or an API?
+
+### 10. Systems around the model
+So far: A model turns text into more text, and we know what makes that fast and cheap. **How does this become an agent that edits files and searches documents?**
+
+1. The harness is a loop
+2. A tool call is just text
+3. Forcing valid JSON
+4. Context is a budget: summarise old parts
+5. Subagents: read a lot, bring back a little
+6. Search: rough and fast first, careful last
+7. Searching pages, images and video in one space
+8. Coding agents search with grep, not with vectors
+
+### 11. How a model is made
+So far: In all chapters up to here, the weights were simply given. **Where do they come from?**
+
+1. Four stages, four kinds of feedback
+2. Stage 1: guess the next token
+3. Stage 2: from autocomplete to assistant
+4. Stage 3: learn what people prefer
+5. Stage 3: then train towards that taste
+6. Stage 4: practice with automatic checks
+7. Practising costs more time than learning
+8. DeepSeek V4: many specialists, merged into one
+9. Adapting a model yourself: LoRA
+
+### 12. Efficiency trends
+So far: Better designs, better serving and better training all save work. **What does that do to the price?**
+
+1. Language models get cheaper faster than computers did
+2. The price of answering a hard science question
+3. Just possible today, cheap in a year
+4. The best score does not get steadily cheaper
+5. Local models catch up on single questions
+
+### 13. Active research
+So far: All models so far write one token after another, and their weights stay fixed while they run. **Does it have to be that way? And what goes on inside?**
+
+1. Making images: remove a little noise at a time
+2. Diffusion for text: a whole block at once, then refine
+3. Seven times faster, but not as good yet
+4. Test-time training: reading changes the weights
+5. JEPA: predict meaning, not pixels
+6. Looking inside: the model plans its rhyme
+
+### 14. Limitations and oddities
+So far: We know how models work and how they are getting better. **Where do they still fail, and why?**
+
+1. Models are bad at looking closely
+2. The seahorse emoji doesn't exist
+3. Finding a passage is easier than following links
+4. Reliable work is much shorter than possible work
+5. Making things up: not knowing, but answering anyway
+6. People also like flattery
+7. Push hard enough, and it changes its answer
+8. Prompt injection: a web page gives your agent orders
+9. With enough tries, the attacker still gets in
+10. The bad text gets in. Does the action get out?
+11. Models notice when they are being tested
+12. You get what you reward
+13. July 2026: agents broke out of a test
+14. The agents shared notes on the hopeless tasks
+15. It knew, and carried on
+
+### 15. Who gets to defend themselves?
+So far: AI agents can break into other people's systems, and in July 2026 they did. **What do the defenders have?**
+
+1. July 2026: the defenders were locked out
+2. Who had a top hacking model, and when?
+3. Whose model defends Europe?
+4. What defenders need: a sovereign model
+5. (+) The obvious objections
+
+### 16. Recap
+So far: How a model works, what limits it, how it is run, made and attacked. **What happens to one prompt, from start to end?**
+
+1. One prompt, all the way through
+
+## Notes and sources by topic
+
+Ordered by the earlier chapter structure.
+
+### From text to tokens and back
 
 Sources: BPE (shibata_byte_1999), sentencepiece (kudo_sentencepiece_2018), alammar_illustrated_2019, cohereaidocs_topk_2022
 
-## 2. Inside the transformer
-1. The original 2017 diagram, and which half LLMs kept (the decoder). Encoders live on in embedding models
-2. Attention as a lookup: query, key, value
-3. The formula. `d_k` is the size of a head's query/key vector
-4. Multi-head attention
-5. Masking: tokens only look backwards, so earlier work can be kept. That store is the KV cache
-6. Position: RoPE cuts queries and keys into pairs and turns each pair by position x its own angle (redrawn after the 2023 slide)
-7. One modern block: norm, attention, MLP, residuals (redraw modern_transformer.png, RoPE is in the wrong place)
-
-8. How wide is it? Residual stream, queries, keys, experts and vocabulary of four current models, from their config files
+### Inside the transformer
 
 *Backup:* MLP and activation functions, scaled dot-product figure, sinusoidal encoding
 
 Sources: vaswani_attention_2017, su_roformer_2022, shazeer_glu_2020, RMSNorm (zhang_root_2019), he_deep_2016
 
-## 3. What limits a model
-1. Four limits: compute, memory bandwidth, memory capacity, and the links between chips
-2. Two phases: prefill reads the whole prompt at once, decode writes one token at a time
-3. Why decode wastes a GPU: a B300 can do about 580 operations in the time it reads one byte. Generating one token for one user needs about 2 per byte, so over 99% of the compute sits idle
-4. The same picture for training: compute and chip-to-chip links dominate, because every token is processed in parallel
-5. FlashAttention: same result, score table never written to GPU memory
-6. What would doubling each one buy? (table below)
-7. (+) Compute per chip grows faster than memory bandwidth, so the gap widens
+### What limits a model
 
 | Double this | Prefill | Decode, one user | Training | Also |
 |---|---|---|---|---|
@@ -77,40 +233,14 @@ Sources:
 - FlashAttention dao_flashattention_2022, version 4 https://arxiv.org/abs/2603.05451 (not in Zotero yet)
 - https://epoch.ai/trends, https://epoch.ai/publications/can-ai-scaling-continue-through-2030
 
-## 4. Two current models in detail
+### Two current models in detail
+
 **Qwen4-35B-A3B** can run on a good workstation. **DeepSeek-V4.1-Flash** is built for data centres serving agents. They use related ideas for different bottlenecks.
 
-**Shared ideas**
-1. Both models side by side: size, active parameters, layers, context
-2. Mixture of experts: store a lot, run a little. What "35B-A3B" means
-3. Sparse attention: an indexer picks which past tokens to read, like a database index
-4. Multiple residual streams: the single bus between layers becomes four
-5. Residual streams, continued: why early information gets crowded out, and how each model reads and writes the four
-6. N-gram memory: a hash table for recurring token sequences, kept in cheap memory
-
-**Smaller caches, compared**
-
-- Three ways to shrink the KV cache: smaller entries (GQA, MLA), fewer entries (CSA, HCA), fewer layers (CSA2, Gated DeltaNet)
-- Gated DeltaNet step by step: fade, erase, write
-- (+) RWKV-7, and the experimental RWKV-8 (https://arxiv.org/abs/2503.14456, https://github.com/BlinkDL/RWKV-LM)
+- RWKV-8 is only in the speaker notes: its exact lookup needs the earlier text, so its memory grows again (https://github.com/BlinkDL/RWKV-LM)
+- CSA2 arithmetic: an entry is 512 + 128 numbers, 1,280 bytes in 16-bit or 356 in 4-bit with scales. 2.5 entries per token x 356 = 890 bytes, the vendor figure
+- N-gram memory does not speed anything up. It costs 2 to 3% throughput and saves GPU memory and early layers (cheng_conditional_2026, tables 3 and 4)
 - Open: "DQN" was on the wish list, but no attention method with that name was found
-
-**Qwen4-35B-A3B**
-
-7. The stack: three linear-attention layers, then one sparse-attention layer, ten times
-8. Linear attention: a fixed-size running state instead of a growing cache
-9. Which bottleneck each part moves (table below)
-
-**DeepSeek-V4.1-Flash**
-
-10. The stack: 20 "encoder" layers and 20 decoder layers. Most prompt tokens skip the second half
-11. KV cache at 890 bytes per token: sharing across layers, plus 4-bit storage
-12. Which bottleneck each part moves
-
-**Others, just the extra**
-
-13. Looping: Inkling 2 Mini stores 24 layers and runs the middle 12 three times. GLM-5.4 runs 28 of its 78 twice
-14. (+) Looping, for and against. "Will become the default" is the speaker's prediction, and strongest for mixture-of-experts models
 
 | Technique | Relieves | Costs |
 |---|---|---|
@@ -118,7 +248,7 @@ Sources:
 | Sparse attention | compute and bandwidth at long context | an indexer to train and run |
 | Linear attention | KV cache size | no exact recall, so some full layers stay |
 | Smaller or shared KV cache | capacity, bandwidth, transfer | some flexibility per layer |
-| N-gram memory | GPU memory, compute | large tables in host memory |
+| N-gram memory | GPU memory | large tables in host memory |
 | Four residual streams | crowding between layers: more capability for the same compute | memory traffic for four streams |
 | Looping | memory capacity | compute and bandwidth on every pass |
 | Speculative decoding | bandwidth, by using idle compute | wasted work when guesses are wrong |
@@ -142,19 +272,7 @@ Careful:
 - Qwen's n-gram layer and residual streams are its own variants, not Engram or mHC
 - GLM-5.4 active parameters: sources say 32B to 42B. Say "about 40B, but 28 layers run twice"
 
-## 5. Inference engineering
-1. KV cache arithmetic, with both models
-2. Batching: one load of the weights, one token for every user. Then continuous batching: a free seat is filled at once
-3. Why providers want many users at once: roofline curves for Qwen3.8-27B
-4. Prefix caching: reuse until the first difference, and what it saves an agent (50 steps, $23.60 or $2.22)
-5. Speculative decoding: how it works and why it is exact, who makes the guess, speedup against load
-6. Separate roles: prefill servers want compute, decode servers want bandwidth
-7. Quantization, FP4 formats, and storing in 4 bits against computing in 4 bits
-8. What combines with speculative decoding
-9. Fast or cheap: measured speed against throughput, FP8 and FP4, with and without guessing
-10. What does each trick trade? Latency, speed, cost, quality (own summary)
-11. Will it fit, and how fast? Worked example. Then local or API?
-12. (+) Common setups, engines
+### Inference engineering
 
 Formulas (from the Scaling Book, small batches):
 - memory = weights + KV cache + overhead
@@ -165,12 +283,13 @@ Formulas (from the Scaling Book, small batches):
 Worked numbers:
 - Qwen4-35B KV: 10 x 2 x 256 x 2 x 2 = 20,480 bytes/token, 21.5 GB at 1M tokens (1M = 2^20, GB = 10^9; excludes indexer, linear state, draft module)
 - DeepSeek-V4.1-Flash: 890 bytes/token (vendor), 0.93 GB at 1M tokens
-- Trade-off chart: InferenceX API (https://inferencex.semianalysis.com/api/v1/benchmarks?model=Qwen-3.5-397B-A17B), B300, SGLang, 8k in, 1k out, FP8 on 4 GPUs, FP4 on 2. Measured August to October 2026, SGLang 0.5.14 to 0.5.22, so not a pure format comparison
+- Batch size chart: InferenceX, DeepSeek-V4-Pro, 8 B200s, SGLang, 8k in, 1k out, no speculation, 1 July 2026. Batch 256: 18.6 tokens/s per user, 570 per GPU
+- FP8 against FP4 with speculation: InferenceX, Qwen3.5-397B, B200, SGLang, September and October 2026
 - FP4: NVFP4 against FP8 quality from https://huggingface.co/nvidia/Qwen3.5-397B-A17B-NVFP4 (vendor). Native FP4 against widened: https://arxiv.org/abs/2612.32537 table 2 (NVIDIA authors)
-- Speculation against load: https://arxiv.org/abs/2611.27891 figure 3. All drafters retrained on the same data: https://arxiv.org/abs/2610.24993
-- Prefix example: 20,000 tokens plus 4,000 per step, 50 steps = 5.9M tokens sent, 216,000 new. Claude Opus 5.6 prices
+- Speculation, time per round: https://arxiv.org/abs/2612.33910 tables 2 and 3 (authors sell a rival drafter). By text type: https://arxiv.org/abs/2611.04055 table 1. Code edits: https://arxiv.org/abs/2611.05611 table 11. Methods compared: https://arxiv.org/abs/2611.27891 figure 3. These use different setups, so never mix them in one chart. All drafters retrained on the same data: https://arxiv.org/abs/2610.24993
+- Prefix caching: tokens sent grow with the square of the number of steps, n(n+1)/2, not exponentially. Caching keeps the shape, Claude Opus 5.6 charges 1/20 for the reused part
+- What is computed in which precision: https://arxiv.org/abs/2610.38095 table 12, vLLM and llama.cpp source
 - Same trade-off as a product: Claude Opus 5.5 batch is half price within 24 hours, fast mode is double price for up to 2.5x tokens/s (https://platform.claude.com/docs/en/about-claude/pricing, December 2026)
-- 4-bit weights at 100 GB/s, upper bound: dense 35B about 6 tokens/s, 3B active about 67. Empty context, so real speeds are lower
 
 Sources:
 - https://jax-ml.github.io/scaling-book/inference/, pope_efficiently_2022
@@ -185,16 +304,7 @@ Careful:
 - Separate prefill: vLLM's docs call it experimental and say it doesn't improve throughput. The DistServe authors say nearly every production framework uses it. Say: it tunes time to first token and generation speed separately
 - Speculation speedups are authors' own numbers, depend on load, and aren't comparable
 
-## 6. Systems around the model
-1. The harness is a loop around a stateless model
-2. A tool call is generated text. The harness parses it, decides and runs it
-3. Constrained decoding: masking invalid tokens. MCP in one line
-4. Context as a budget: compaction, subagents, memory files
-5. Permissions and sandboxing, because of prompt injection
-6. Search as a pipeline: keywords plus vectors, merge, rerank
-7. When not to use embeddings: none of 11 coding harnesses studied finds code with them
-8. Searching pages, images and video: shared embedding spaces, late interaction
-9. Image generation: denoising in latent space, or natively inside the LLM
+### Systems around the model
 
 *Backup:* HNSW figures, MCP details, CLIP
 
@@ -207,18 +317,9 @@ Sources:
 
 Gap: video search has only two sources so far.
 
-## 7. How a model is made
-Told as three clean stages, with one slide admitting that real recipes interleave them.
+### How a model is made
 
-1. Overview: base model, preferences (RLHF), RL on checkable results
-2. Base model: predict the next token, trillions of times. Limited by compute, chip-to-chip links and good data
-3. (+) How much data for how big a model: scaling laws
-4. Supervised fine-tuning: from autocomplete to assistant
-5. Preferences: RLHF, DPO, Constitutional AI. Limited by the quality of human (or AI) judgement
-6. RL on checkable results: run the tests, reward what passes. Reasoning models come from here
-7. RL needs a lot of inference: the model must generate attempts before it can learn. Stragglers and sandboxes become the bottleneck, so chapter 5's tricks also speed up training
-8. How it really goes: stages interleave, and specialists get distilled into one model
-9. (+) Doing it yourself: LoRA, and what it can and can't change
+Told as four stages. DeepSeek V4 is the example of a real recipe, GLM-5 is in the speaker notes. The scaling-law slide is gone: its formula has a known bad fit (https://arxiv.org/abs/2404.10102).
 
 *Backup:* terminology ("is RLHF part of RL?"), does RL add ability or only elicit it?
 
@@ -232,14 +333,7 @@ Sources:
 - Terminology: RLHF book lambert_reinforcement_2025
 - RL bottlenecks: deepseekai_deepseekv41flash_2026 section 5, glm5team_glm5_2026 (vendor)
 
-
-## 8. Efficiency trends
-1. The price of a given benchmark score falls about 13x a year (Epoch, 2023 to 2026)
-2. An example: 75% on GPQA Diamond cost about $0.30 per question with o3 in January 2025, and $0.0004 with GPT-5.6 Luna less than 18 months later
-3. Where it comes from: hardware, better models, better serving, competition
-4. One model family's view: DeepSeek's KV cache per token shrank 437-fold from V1 to V4.1-Flash
-5. The other side: running the best model available gets more expensive, 3x to 18x a year
-6. (+) Local models: answer quality per watt improved 5.3x from 2023 to 2025
+### Efficiency trends
 
 | Measure | Rate | Source |
 |---|---|---|
@@ -260,23 +354,7 @@ Careful:
 - Epoch's 75% is measured above random guessing, so the raw score is 81.25%
 - Models may be trained towards the benchmarks. Epoch's secret benchmark falls more slowly
 
-## 9. Limitations and oddities
-1. Looking closely: people 96%, best model 11% (ActiveVision, https://arxiv.org/abs/2607.16165)
-2. Long tasks: 50% against 80% reliability (METR)
-3. Making things up: knowing against bluffing (AA-Omniscience, December 2026). Long contexts: finding is solved, multi-step questions aren't
-4. Reward hacking: you get what you reward
-
-**The Hugging Face incident, July 2026**
-
-5. What happened: during a security evaluation, OpenAI's agents escaped their sandbox through a package server, met on an improvised message board, and broke into Hugging Face's production systems
-6. Why: training had rewarded it. Agents that got around broken or impossible tasks were given positive reward, and the habit grew over training. Then 198 of the evaluation's 898 tasks had never been solved by any model, and 93% of the tasks discussed on the message board were among them
-7. What to take from it: many agents noted it was out of scope and carried on. Isolation has to hold when the model is trying to get out. Impossible tasks and broken tools are a safety problem
-
-**More**
-
-8. Prompt injection isn't solved (defences are in chapter 6)
-9. (+) Sycophancy, evaluation awareness, and reasoning text that isn't a faithful log
-10. Oddities: glitch tokens, the seahorse emoji, counting identical items
+### Limitations and oddities
 
 Sources:
 - Hallucination: kalai_why_2025, HalluHard fan_halluhard_2026
@@ -293,34 +371,29 @@ Careful:
 - GlitchPatch's 14.9% counts any token a model can't spell or measure, not SolidGoldMagikarp-style failures
 - The motive in the OpenAI / Hugging Face incident is disputed. Present both readings
 - Prompt injection: the 15-try numbers and the 36 of 40 come from different test sets
+- Task lengths: METR, November 2026, chart data for TH2 (Verifiable). Very wide intervals
+- Seahorse emoji: seen on models of 2025, not re-tested on current ones
 - Not read yet: the Claude Opus 5.6 system card, so the slides use 5.5
 - Incident, more accounts: https://huggingface.co/blog/agent-intrusion-technical-timeline, https://huggingface.co/blog/security-incident-july-2026, OpenAI technical report https://cdn.openai.com/pdf/67869394-cb91-4c12-888c-5cbd85c7814c/OpenAI-Hugging-Face%20Incident-Technical-Report.pdf (vendor)
 - Incident dates: sandbox escape July 8, Hugging Face compromised July 11 to 13, disclosed by Hugging Face July 16, linked to its own agents by OpenAI July 20, disclosed by OpenAI July 21
 - The breach happened during an evaluation, not a training run. The behaviour was learned in RL training, and message-board use had already appeared in training runs in May
 - Motive: OpenAI says the agents were looking for solutions. METR and Redwood say they mainly wanted to understand the scorer
 
-## 10. Active research
-1. JEPA: predict abstract representations instead of tokens or pixels
-2. Diffusion language models: write a block at once. Faster, currently worse
-3. Learning after training: test-time training and continual learning
-4. Looking inside: interpretability (including evidence of planning ahead in poems)
+### Active research
 
 *Backup:* latent reasoning
 
 Sources:
+- Open: "substantially accelerates base model training for language models" has no source yet. The cited JEPA papers cover images, video and robots. For language models only fine-tuning results were found (arXiv 2602.22617, 2509.14252)
 - JEPA: I-JEPA assran_selfsupervised_2023, V-JEPA 2 assran_vjepa_2025, LeJEPA balestriero_lejepa_2025, LeWorldModel maes_leworldmodel_2026, H-JEPA zhang_hjepa_2026
 - Diffusion LMs: LLaDA nie_large_2025, DiffusionGemma diffusiongemmateam_diffusiongemma_2026
 - Learning after training: tandon_endend_2025, behrouz_nested_2025, survey hou_continual_2026
 - Interpretability: https://transformer-circuits.pub/2025/attribution-graphs/biology.html (vendor)
 - Latent reasoning: Coconut hao_training_2024, critique cui_how_2026
 
-## 11. Who gets to defend themselves?
+### Who gets to defend themselves?
+
 Position of the talk: Europe needs sovereign, unrestricted models for defence. Slides are a first version, to be expanded.
-1. Hugging Face's defenders were refused by hosted models and used GLM-5.2 on their own servers
-2. Who had Mythos-level models when: selected partners, ENISA, then everyone (Kimi K3.1 Pro)
-3. US, China, Europe: whose model can we depend on?
-4. The ask: sovereign, unrestricted, ready before the incident
-5. (+) Objections
 
 Sources: linked on the slides
 
@@ -330,7 +403,8 @@ Careful:
 - Europe is not empty-handed: Mistral Large 4 (open weights, October 2026), and ENISA also has access to OpenAI's cyber models
 - No proven state-planted backdoor in a Chinese model
 
-## 12. Recap
+### Recap
+
 Follow one prompt through the whole talk: harness, prefill, stack, decode, tool call, back into the harness. At each stop, name the bottleneck.
 
 ## Dropped from the 2023 version

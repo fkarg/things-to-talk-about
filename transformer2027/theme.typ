@@ -7,13 +7,14 @@
 #let blue = rgb("#0e52b3")
 #let green = rgb("#488145")
 #let violet = rgb("#7d3fa0")
+#let red = rgb("#c0392b")
 #let muted = luma(120)
 
 #let apply-theme(body, ..info) = {
   show: metropolis-theme.with(
     aspect-ratio: "16-9",
     header: self => strong(utils.display-current-heading(depth: self.slide-level)),
-    config-common(show-strong-with-alert: false),
+    config-common(show-strong-with-alert: false, receive-body-for-new-section-slide-fn: true),
     config-info(..info),
   )
   set text(font: "Latin Modern Sans", size: 23pt)
@@ -28,8 +29,22 @@
 // Small grey line for image credits and sources.
 #let src(body) = block(above: 0.8em, text(size: 0.6em, fill: muted, body))
 
+// On a chapter's title slide: what we know by now, and the question that comes next.
+#let sofar(known, question) = pad(right: -5em, block(above: 1em, text(size: 0.6em)[
+  #text(fill: muted)[So far:] #known
+  #v(0.2em)
+  #text(fill: accent)[*Now:*] *#question*
+]))
+
+// Why are we looking at this? One line under the title that ties a slide to the ones before.
+// `n` is the number of the part on the map slide of chapter 4.
+#let lead(body, n: none) = block(below: 0.7em, text(size: 0.74em, {
+  if n != none { box(width: 1.2em, height: 0.66em, align(center + horizon, circle(radius: 0.58em, fill: accent, inset: 0pt, align(center + horizon, text(size: 0.8em, fill: white, strong[#n]))))) + h(0.4em) }
+  body
+}))
+
 // The one sentence a slide should leave behind.
-#let key(body) = block(above: 1em, text(fill: accent, strong(body)))
+#let key(body) = block(above: 0.8em, text(fill: accent, strong(body)))
 
 // Marks a slide that can be skipped live without breaking what follows.
 #let skippable = place(top + right, dy: -0.6em, text(size: 0.7em, fill: accent)[(+)])
@@ -59,7 +74,8 @@
 #import "@preview/cetz:0.5.3"
 #import cetz.draw
 
-#let fig(body) = align(center, cetz.canvas(length: 1cm, body))
+// `s` shrinks the whole drawing, text included.
+#let fig(body, s: 100%) = align(center, scale(s, reflow: true, cetz.canvas(length: 1cm, body)))
 
 #let lbl(pos, body, size: 0.7em, fill: dark, anchor: "center") = draw.content(
   pos, text(size: size, fill: fill, body), anchor: anchor,

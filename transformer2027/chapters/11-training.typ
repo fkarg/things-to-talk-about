@@ -1,0 +1,144 @@
+#import "../theme.typ": *
+
+= How a model is made
+#sofar[In all chapters up to here, the weights were simply given.][Where do they come from?]
+
+== Four stages, four kinds of feedback
+#lead[The weights start out random. Four stages of training turn them into an assistant.]
+#fig({
+  let col(i, t, sub, c) = { let x = i * 6.7; draw.rect((x, 3.4), (x + 6, -2.6), fill: c.lighten(90%), stroke: 1pt + c, radius: 0.15); lbl((x + 3, 4.1), strong(t), size: 0.85em); lbl((x + 3, -3.3), sub, size: 0.72em); if i < 3 { arr((x + 6.05, 0.4), (x + 6.65, 0.4), w: 2pt) } }
+  col(0, [1. Base model], [guess the next token], blue); col(1, [2. Fine-tuning], [imitate good answers], green); col(2, [3. Preferences], [people pick the better one], violet); col(3, [4. Practice (RL)], [try, and get checked], accent)
+  for i in range(4) { draw.rect((0.6, 2.5 - i * 0.8), (if i == 3 { 3.4 } else { 5.4 }, 2.2 - i * 0.8), fill: blue.lighten(50%), stroke: none) }
+  bx((4.4, -0.05), 1.6, 0.7, [*?*], c: accent, size: 0.75em)
+  bx((9.1, 2), 3.8, 1, [question], c: luma(140)); bx((10.2, 0.1), 4, 1.7, [a good answer], c: green)
+  bx((14.9, 0.8), 2.4, 2.6, [A], c: luma(140), size: 1em); bx((17.9, 0.8), 2.4, 2.6, [B #text(fill: green)[*✓*]], c: green, size: 1em)
+  for i in range(6) { let ok = i in (1, 5); bx((21.4 + calc.rem(i, 3) * 1.7, 1.6 - calc.quo(i, 3) * 1.8), 1.4, 1.4, if ok [*✓*] else [×], c: if ok { green } else { luma(160) }, solid: ok, size: 0.9em) }
+})
+#key[Each stage starts from the result of the one before.]
+#src[Simplified. The order of 3 and 4 varies between labs. RL: reinforcement learning. For Olmo 3 32B (November 2025), stage 1 took about 47 days and everything after it about 9. @teamolmo_olmo_2025]
+#speaker-note[Olmo figures: on up to 1,024 H100s, stage 1 including mid-training, the 9 days include repeated runs to find settings. RLHF is also a kind of RL (Lambert 2025).]
+
+== Stage 1: guess the next token
+#lead[The model reads huge amounts of text and practises one thing.]
+#fig({
+  bx((3.5, -1.6), 8, 1.4, [The capital of France is ...], c: dark, size: 0.85em)
+  arr((7.7, -1.6), (9.4, -1.6))
+  draw.group({
+    draw.translate((13, 0))
+    hbars((([Paris], 62, [62%], green), ([a], 9, [9%], luma(190)), ([located], 6, [6%], luma(190)), ([not], 3, [3%], luma(190))), 62, 9, h: 0.75, gap: 0.35)
+  })
+  arr((17, -4.4), (17, -5.6), (3.5, -5.6), (3.5, -2.5), c: accent, w: 3pt)
+  lbl((10.2, -6.3), [the real text says "Paris": change the weights slightly, so that "Paris" gets more likely])
+})
+#key[Guess, compare, correct. DeepSeek V4.1-Flash did this on 45 trillion tokens.]
+#src[Percentages invented. DeepSeek V4.1-Flash: September 2026 @deepseekai_deepseekv41flash_2026. Where such text comes from: @penedo_fineweb_2024 @teamolmo_olmo_2025]
+#speaker-note[The weights are updated once per large batch, not once per token. The limits here are compute and the links between thousands of chips.]
+
+== Stage 2: from autocomplete to assistant
+#lead[A base model has only learned to continue text.]
+#fig({
+  bx((11, 0), 12, 1.3, [What is the capital of France?], c: dark, size: 0.85em)
+  arr((8, -0.8), (5, -2.3)); arr((14, -0.8), (17, -2.3))
+  lbl((5, -2.9), [*Base model* continues the text], size: 0.8em)
+  bx((5, -5), 9.6, 3, [What is the capital of Spain? \ What is the capital of Italy? \ What is ...], c: luma(130), size: 0.8em)
+  lbl((17, -2.9), [*After fine-tuning* it answers], size: 0.8em)
+  bx((17, -5), 9.6, 3, [Paris.], c: green, size: 0.95em)
+})
+#key[Fine-tuning: show it many good conversations.]
+#src[Invented example. @ouyang_training_2022]
+
+== Stage 3: learn what people prefer
+#lead[There is no single right answer to most questions. But people can say which of two answers is better.]
+#fig({
+  bx((1.8, 0), 3.6, 1.5, [question], c: dark, size: 0.8em)
+  arr((3.7, 0.2), (5.4, 1.5)); arr((3.7, -0.2), (5.4, -1.5))
+  bx((7.5, 1.7), 4, 1.5, [answer A], c: luma(140), size: 0.8em); bx((7.5, -1.7), 4, 1.5, [answer B #text(fill: green)[*✓*]], c: green, size: 0.8em)
+  arr((9.6, 1.5), (11.3, 0.3)); arr((9.6, -1.5), (11.3, -0.3))
+  bx((13.6, 0), 4.4, 2, [*a person* picks \ the better one], c: accent, size: 0.75em)
+  arr((15.9, 0), (18, 0), w: 2.5pt); lbl((17, -0.7), [learns], size: 0.65em)
+  bx((21.2, 0), 6.2, 2.6, [*reward model* \ predicts which answer people would prefer], c: violet, size: 0.75em)
+})
+#key[People compare a limited number of answers. A second model learns their taste.]
+#src[RLHF: reinforcement learning from human feedback, first half. @ouyang_training_2022]
+
+== Stage 3: then train towards that taste
+#lead[The reward model can now judge as many answers as needed.]
+#fig({
+  bx((3.2, 0), 6.4, 2.4, [*language model*], c: accent, solid: true, size: 0.85em)
+  bx((20.4, 0), 6.4, 2.4, [*reward model*], c: violet, solid: true, size: 0.85em)
+  arr((6.6, 0.6), (17, 0.6), w: 2.5pt); lbl((11.8, 1.2), [writes an answer], size: 0.8em)
+  arr((17, -0.6), (6.6, -0.6), c: violet, w: 2.5pt); lbl((11.8, -1.2), [score: 0.8], size: 0.8em)
+  arr((20.4, -1.3), (20.4, -3.2), (3.2, -3.2), (3.2, -1.3), c: green, w: 2.5pt); lbl((11.8, -3.8), [make answers with a high score more likely], size: 0.8em)
+})
+#key[No person is needed in this loop. But the result is only as good as the learned taste.]
+#src[RLHF, second half. Invented score. @ouyang_training_2022]
+#speaker-note[DPO (Rafailov 2023) skips the reward model and learns directly from the comparisons. Constitutional AI (Bai 2022) lets an AI judge by written principles instead of most human labels.]
+
+== Stage 4: practice with automatic checks
+#lead[Some answers can be checked by a program. Then the model can practise on its own.]
+#fig({
+  let ok = (2, 5, 11)
+  bx((0, -1.2), 4, 1.6, [*task* \ fix this bug], c: dark)
+  arr((2.2, -1.2), (4.3, -1.2))
+  lbl((9.2, 1.7), [for example 16 attempts, tests decide], size: 0.8em)
+  for i in range(16) {
+    let hit = i in ok
+    bx((5.4 + calc.rem(i, 8) * 1.1, 0.1 - calc.quo(i, 8) * 1.3 - 0.5), 0.95, 1.1, if hit [*✓*] else [×], c: if hit { green } else { luma(170) }, solid: hit, size: 0.8em)
+  }
+  arr((14, -1.2), (16.1, -1.2), c: green)
+  bx((19.6, -1.2), 6.6, 2.2, [what the *3* did: more likely \ what the *13* did: less likely], c: green, size: 0.65em)
+  arr((19, -2.3), (19, -4), (0, -4), (0, -2.2), c: accent, w: 3pt)
+  lbl((9.5, -4.6), [next task, slightly better model])
+})
+#key[No person has to grade, so it scales. Works where checking is easy.]
+#src[This is reinforcement learning (RL): maths, code, tool use. @shao_deepseekmath_2024 @lambert_tulu_2024 @deepseekai_deepseekr1_2025]
+
+== Practising costs more time than learning
+#lead[Stage 4 up close: where does the time go?]
+#fig({
+  let w = 24
+  lbl((0, 3.9), [*One round of practice for a coding agent*], anchor: "west", size: 0.85em)
+  draw.rect((0, 2), (w * 0.7, 3.2), fill: accent, stroke: none); draw.rect((w * 0.7 + 0.05, 2), (w, 3.2), fill: green, stroke: none)
+  lbl((w * 0.35, 2.6), text(fill: white)[*the model tries tasks: writes, runs tools, waits*], size: 0.75em)
+  lbl((w * 0.85, 2.6), text(fill: white)[*update weights*], size: 0.75em)
+  lbl((w * 0.7, 1.55), [over 70% of the time], anchor: "east", size: 0.72em)
+  let lens = (0.12, 0.17, 0.2, 0.24, 0.27, 0.3, 0.55, 1.0)
+  for (i, l) in lens.enumerate() { draw.rect((0, 0.7 - i * 0.48), (w * 0.7 * l, 0.36 - i * 0.48), fill: accent.lighten(if i == 7 { 0% } else { 45% }), stroke: none) }
+  lbl((7.6, -0.6), [single attempts: three quarters finish early], anchor: "west", size: 0.72em)
+  lbl((w * 0.7 + 0.3, -2.85), [everyone waits for the last one], anchor: "west", size: 0.72em)
+})
+#key[Most of the time goes into running the model and waiting, not into updating it.]
+#src[Bar lengths of the attempts are schematic. Measured with Qwen3-8B and 32B (April 2025) on 16 GPUs: @gao_rose_2026, section 2.2]
+#speaker-note[70 percent is a lower bound. Three quarters of the attempts are done after at most 30 percent of the time. DeepSeek V4.1-Flash avoids the waiting by not training in rounds: it runs nearly all of its RL asynchronously, with up to 380,000 sandboxes at once.]
+
+== DeepSeek V4: many specialists, merged into one
+#lead[One lab's variant: fine-tuning and practice separately for each skill, then a merge.]
+#fig({
+  bx((2, 0), 4, 2.6, [*base model* \ 32 trillion tokens], c: blue, size: 0.72em)
+  for (i, s) in ([maths], [code], [agents], [following instructions]).enumerate() {
+    let y = 3.3 - i * 2.2
+    arr((4.1, y * 0.2), (5.6, y), w: 1.3pt)
+    bx((8.2, y), 5, 1.4, [good examples: \ #s], c: green, size: 0.65em); arr((10.8, y), (11.8, y), w: 1.3pt); bx((14, y), 4.2, 1.4, [practice (RL)], c: accent, size: 0.7em)
+    arr((16.2, y), (18.3, y * 0.2), w: 1.3pt)
+  }
+  bx((21.6, 0), 6.4, 2.6, [*one model* \ learns to imitate all of them], c: violet, solid: true, size: 0.75em)
+})
+#key[Each specialist trains on its own. The last step puts them back together.]
+#src[Simplified from the DeepSeek V4 report (April 2026), which merges more than ten specialists @deepseekai_deepseekv4_2026. V4.1-Flash used over 40.]
+#speaker-note[The last step is called distillation. Other labs do it differently. GLM-5 trains one model step by step: examples, reasoning, agents, then general preferences. At the end it learns from its own earlier versions so that it doesn't forget (arXiv 2602.15763).]
+
+== Adapting a model yourself: LoRA
+#lead[Normal fine-tuning changes all weights. LoRA (low-rank adaptation) only trains a small add-on.]
+#skippable
+#fig({
+  bx((1.6, 0), 3.2, 1.3, [input], c: dark, size: 0.8em)
+  arr((3.3, 0.2), (5.6, 1.6)); arr((3.3, -0.2), (5.6, -2.2))
+  bx((11, 1.6), 10.4, 3, [*the model* \ 8 billion weights, unchanged], c: luma(150), size: 0.85em)
+  bx((11, -2.2), 10.4, 0.9, [*add-on:* 3 million weights, trained], c: accent, solid: true, size: 0.72em)
+  arr((16.4, 1.6), (18.6, 0.25)); arr((16.4, -2.2), (18.6, -0.25), c: accent)
+  draw.circle((19, 0), radius: 0.42, fill: white, stroke: 1.5pt + dark); lbl((19, 0), [*+*], size: 0.85em)
+  arr((19.5, 0), (21.2, 0)); bx((23, 0), 3.4, 1.3, [output], c: dark, size: 0.8em)
+})
+#key[Enough for a style, a format or one kind of task. Too small for a lot of new knowledge.]
+#src[Heights not to scale: the add-on has 0.04% of the weights. Llama 3.1 8B (July 2024) with the smallest add-on @thinkingmachines_lora_2025. Idea: @hu_lora_2021, limits: @biderman_lora_2024]
+#speaker-note[The add-on sits inside the layers, one small pair of matrices per large matrix. With 4-bit weights (QLoRA, Dettmers 2023) this works on a single GPU. On small and medium datasets it matches full fine-tuning.]
