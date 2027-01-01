@@ -9,7 +9,8 @@
   let (w, h) = (17.5, 7.4)
   let sx = scale-fn((30, 6000), w, log: true)
   let sy = scale-fn((35, 500000), h, log: true)
-  axes(w, h, ((30, [30]), (100, [100]), (300, [300]), (1000, [1,000]), (3000, [3,000])), ((100, [100]), (1000, [1,000]), (10000, [10,000]), (100000, [100,000])), sx, sy, xlabel: [*tokens per second for each user*], ylabel: [*tokens per second from each GPU*])
+  axes(w, h, ((30, [30]), (100, [100]), (300, [300]), (1000, [1,000]), (3000, [3,000])), ((100, [100]), (1000, [1,000]), (10000, [10,000]), (100000, [100,000])), sx, sy, xlabel: [*tokens per second for each user*])
+  lbl((-1.8, h + 0.5), [*tokens per second from each GPU*], size: 0.65em, anchor: "west")
   // Limits: loading 8 GB per pass on 4 GPUs, and 94 billion operations per answer token.
   let lim(..p, c) = draw.line(..p, stroke: (paint: c, thickness: 2pt, dash: "dashed"))
   lim((0, sy(160000)), (sx(3900), sy(160000)), (sx(3900), 0), blue)
