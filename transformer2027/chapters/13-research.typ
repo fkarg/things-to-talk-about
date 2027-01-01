@@ -54,6 +54,7 @@
   draw.group({ draw.translate((0.2, 0.6)); hbars((([Gemma 4 26B], 204, [204], blue), ([with speculative \ decoding], 303, [303], blue), ([DiffusionGemma], 1456, [1,456], accent)), 1456, 6.2, h: 1, gap: 0.55, size: 0.7em) })
   let x = 13.6
   lbl((x, 2), [*Test scores*], anchor: "west", size: 0.8em)
+  lbl((x + 3.9, 1.98), [#text(fill: blue)[■] Gemma 4 #std.h(0.6em) #text(fill: accent)[■] DiffusionGemma], anchor: "west", size: 0.6em)
   for (i, (n, a, b)) in (([maths (AIME)], 88.3, 69.1), ([science (GPQA)], 82.3, 73.2), ([code (LiveCodeBench)], 77.1, 69.1)).enumerate() {
     let y = 0.6 - i * 1.75
     lbl((x + 3.6, y - 0.2), n, anchor: "east", size: 0.65em)

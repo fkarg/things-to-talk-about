@@ -35,7 +35,7 @@
   lbl((0, -3), [*Decode:* generate the answer, one pass per token: 27 GB at 7.75 TB/s = 3.5 ms], anchor: "west", size: 0.85em)
   lane(-4.2, [memory bus], range(14).map(i => (i * W / 14 + 0.03, (i + 1) * W / 14 - 0.03)), accent)
   lane(-5.4, [compute], range(14).map(i => (i * W / 14 + 0.03, i * W / 14 + 0.05)), green)
-  arr((0, -6.4), (W, -6.4), c: muted); lbl((W, -6.9), [about 50 ms], anchor: "east", fill: muted)
+  arr((0, -6.4), (W, -6.4), c: muted); lbl((W, -6.9), [same 50 ms window], anchor: "east", fill: muted)
   draw.rect((8, -6.75), (8.5, -7.15), fill: luma(238), stroke: none); lbl((8.7, -6.95), [idle], anchor: "west", fill: muted)
 })
 #key[Every pass loads all the weights. Prefill shares that between thousands of tokens.]

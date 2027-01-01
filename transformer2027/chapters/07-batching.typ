@@ -95,7 +95,7 @@
 
 == Prefix caching: reuse until the first difference
 #lead[Even better: don't read the same text twice. Many requests begin with the same tokens.]
-#fig(s: 90%, {
+#fig(s: 84%, {
   let s = 0.78
   let row(y, title, n, changed, hit) = {
     lbl((0, y + 0.95), title, anchor: "west", size: 0.8em)
@@ -113,8 +113,8 @@
   draw.rect((18, -5.35), (18.5, -5.85), fill: accent, stroke: none); lbl((18.8, -5.6), [computed], anchor: "west")
 })
 #key[Each cached key and value depends on every preceding token and its position, so one early edit invalidates everything after it.]
-#src[First described for the server software SGLang in 2023. @zheng_sglang_2023]
-#speaker-note[Two things break the cache after an early change. First, causal attention means a new token at position 4 changes what every later token attends to in all subsequent layers. Second, RoPE bakes each token's position index directly into its cached key vector—so even inserting or deleting a single token early shifts every later position and invalidates the rest of the keys. The classic footgun is putting `datetime.now()` in the system prompt: one ticking timestamp near the top silently busts the entire prefix cache on every request. Reordering tool definitions, editing earlier messages, or switching models has the same effect.]
+#src[First described for SGLang in 2023 @zheng_sglang_2023. Servers cache in fixed blocks (e.g. OpenAI: prefixes #sym.gt.eq 1,024 tokens in 128-token blocks; vLLM/SGLang: 16--64 token pages).]
+#speaker-note[Two things break the cache after an early change. First, causal attention means a new token at position 4 changes what every later token attends to in all subsequent layers. Second, RoPE bakes each token's position index directly into its cached key vector—so even inserting or deleting a single token early shifts every later position and invalidates the rest of the keys. Servers also store prefixes in fixed blocks (OpenAI caches prompts of at least 1,024 tokens in 128-token increments, while vLLM and SGLang use 16–64 token pages), so a change mid-block invalidates from that block onward. The classic footgun is putting `datetime.now()` in the system prompt: one ticking timestamp near the top silently busts the entire prefix cache on every request. Reordering tool definitions, editing earlier messages, or switching models has the same effect.]
 
 == An agent resends everything, at every step
 #lead[Agents need this most: each step sends the whole conversation again.]

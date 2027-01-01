@@ -151,9 +151,13 @@
 #fig(s: 88%, {
   let rows = (([no guessing], 1, [1x], [1x], luma(170)), ([MTP], 1.96, [2.0x], [--], blue), ([DFlash 2], 2.12, [2.1x], [1.0x], accent), ([DSpark], 2.16, [2.2x], [0.9x], accent), ([EAGLE-4], 2.43, [2.4x], [1.0x], blue))
   lbl((0, 1.4), [*one request:* tokens/s compared with no guessing], anchor: "west", size: 0.75em)
-  lbl((20, 1.4), [*64 requests*], size: 0.75em)
+  lbl((20.2, 1.65), [*64 requests*], size: 0.75em)
+  lbl((20.2, 1.05), [under load: gain vanishes], size: 0.58em, fill: muted)
   hbars(rows.map(((n, v, s, l, c)) => (n, v, s, c)), 2.43, 13, h: 0.95, gap: 0.4, size: 0.8em)
-  for (i, (n, v, s, l, c)) in rows.enumerate() { lbl((20, -i * 1.35), l, size: 0.8em) }
+  for (i, (n, v, s, l, c)) in rows.enumerate() {
+    let lc = if i == 3 { red } else { muted }
+    lbl((20.2, -i * 1.35), if i == 3 { strong(l) } else { l }, size: 0.8em, fill: lc)
+  }
   lbl((0, -6.6), [#text(fill: blue)[■] one after another #std.h(1em) #text(fill: accent)[■] a whole block at once], anchor: "west", size: 0.7em)
 })
 #key[Every method delivers roughly 2x for a single request, and concurrency dominates the speedup far more than the choice of drafter.]

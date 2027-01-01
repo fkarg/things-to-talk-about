@@ -259,7 +259,7 @@
   let step(x, n, w, t, d, c) = { bx((x, 0), w, 4.8, [*#t* \ #v(0.1em) #d], c: c, size: 0.7em); draw.circle((x - w / 2 + 0.1, 2.5), radius: 0.4, fill: c, stroke: 1pt + white); lbl((x - w / 2 + 0.1, 2.5), text(fill: white, strong[#n]), size: 0.7em) }
   step(2.4, 1, 5, [OpenAI's hacking test], [many agents, \ no internet], blue)
   arr((5, 0), (6.3, 0), c: accent, w: 3.5pt)
-  step(9, 2, 5.2, [Shared package server], [1,200 agents use it to exchange notes], violet)
+  step(9, 2, 5.2, [Internal package server], [shared inside the test; 1,200 agents exchange notes], violet)
   arr((11.7, 0), (13, 0), c: accent, w: 3.5pt)
   step(15.6, 3, 5, [Security hole there], [gives them \ internet access], dark)
   arr((18.2, 0), (19.5, 0), c: red, w: 3.5pt)

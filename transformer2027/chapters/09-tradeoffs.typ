@@ -49,7 +49,7 @@ Why is one user so far below the limit? SemiAnalysis blames latency: a pass cons
   let rows = (
     ([Bigger batches], ([later], -1), ([slower], -1), ([cheaper], 1), none),
     ([Prefix caching], ([sooner], 1), none, ([cheaper], 1), none),
-    ([Speculative decoding], none, ([faster], 1), none, none),
+    ([Speculative decoding], none, ([faster], 1), ([depends on load], 0), none),
     ([Separate prefill servers], ([can be later], -1), ([faster], 1), none, none),
     ([FP4 instead of FP8], ([sooner], 1), ([faster], 1), ([cheaper], 1), ([slightly worse], -1)),
   )
@@ -59,11 +59,16 @@ Why is one user so far below the limit? SemiAnalysis blames latency: a pass cons
   for (i, (name, ..vs)) in rows.enumerate() {
     let y = -i * 1.3
     lbl((6.9, y), name, anchor: "east", size: 0.8em)
-    for (j, v) in vs.enumerate() { if v == none { bx((cx(j), y), 4.6, 1.1, [], c: luma(225)) } else { bx((cx(j), y), 4.6, 1.1, strong(v.at(0)), c: if v.at(1) > 0 { blue } else { accent }, solid: v.at(1) > 0, size: 0.72em) } }
+    for (j, v) in vs.enumerate() {
+      if v == none { bx((cx(j), y), 4.6, 1.1, [], c: luma(225)) }
+      else if v.at(1) == 0 { bx((cx(j), y), 4.6, 1.1, text(fill: muted, v.at(0)), c: luma(200), size: 0.66em) }
+      else { bx((cx(j), y), 4.6, 1.1, strong(v.at(0)), c: if v.at(1) > 0 { blue } else { accent }, solid: v.at(1) > 0, size: 0.72em) }
+    }
   }
 })
 #key[Only fewer bits change the answers, and only slightly. Bigger batches trade your speed for a lower price.]
-#src[Own summary. Empty: no clear effect, or it depends on the load. FP4: on chips that multiply in 4 bits.]
+#src[Own summary. Empty: no clear effect. FP4: on chips that multiply in 4 bits.]
+#speaker-note[Why does speculative decoding say "depends on load" for price? It actually increases total compute (the drafter plus wasted verification FLOPs on rejected guesses). At low or moderate load, GPUs are bandwidth-bound and idle compute is free, so getting more tokens per GPU-second lowers cost; at high batch sizes, compute is already saturated, so speculation adds cost or gets switched off.]
 
 == Your own GPU, or an API?
 #lead[Many users at once make a GPU pay off. What does this mean if you are only one?]
