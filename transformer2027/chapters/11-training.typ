@@ -174,9 +174,9 @@
     lbl((lx + 0.65, y - 0.48), sub, anchor: "west", size: 0.58em, fill: muted)
   }
 })
-#key[Pre-training dropped from 67% to 7% of frontier lab compute; over 90% now runs bandwidth-bound RL and inference.]
-#src[Estimated share of combined Anthropic and OpenAI compute, 1Q24--4Q26E. SemiAnalysis @semianalysis_compute_2026 via @aricake_40c3_2026 and @garicano_compute_2026.]
-#speaker-note[In 4Q26E, nearly 89% of all training compute (55 of 62 percentage points) goes into post-training and RL rather than pre-training. That ties directly back to chapter 3: because both serving inference and generating RL rollouts are memory-bandwidth-bound, frontier clusters now spend over 90% of their compute on bandwidth-bound workloads. Luis Garicano and François Chollet also note the flip side: pre-training is increasingly data-limited, pushing labs into RL—which excels on verifiable domains like code and maths, while messy, unverifiable domains remain much harder to train.]
+#key[Pre-training's share dropped from 67% to 7%; over 90% of frontier lab compute now runs bandwidth-bound RL and inference.]
+#src[Relative shares only (total cluster compute grew sharply); one base model also feeds multiple RL releases. Anthropic + OpenAI, 1Q24--4Q26E: SemiAnalysis @semianalysis_compute_2026 via @aricake_40c3_2026 and @garicano_compute_2026.]
+#speaker-note[Important caveat: these are relative shares, not absolute FLOPs. Total frontier cluster capacity grew enormously between 2024 and late 2026, so absolute pre-training compute likely still rose even as its percentage share shrank. This is also fleet-wide across all models: a single base checkpoint typically feeds multiple RL-trained releases and iterations, whereas a single fresh flagship run (such as Grok 5) can still spend much closer to a 1:1 split between pre-training and RL. Even so, in 4Q26E nearly 89% of all training compute (55 of 62 percentage points) goes into post-training and RL—tying directly back to chapter 3, since both serving inference and RL rollouts are memory-bandwidth-bound. Luis Garicano and François Chollet also note the flip side: pre-training is increasingly data-limited, pushing labs into RL—which excels on verifiable domains like code and maths, while messy, unverifiable domains remain much harder to train.]
 
 == DeepSeek V4: many specialists, merged into one
 #lead[One lab's variant: fine-tuning and practice separately for each skill, then a merge.]
