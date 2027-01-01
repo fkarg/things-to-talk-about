@@ -69,11 +69,7 @@
 #lead[Ask a model for the seahorse emoji. Some of them get stuck in a loop.]
 #skippable
 #fig(s: 90%, {
-  let chip(t, c: accent) = box(
-    fill: c.lighten(86%), stroke: 0.8pt + c, radius: 2.5pt,
-    inset: (x: 0.32em, y: 0.14em), baseline: 0.14em,
-    text(size: 0.88em, fill: c.darken(15%), strong(t)),
-  )
+  let emj(name) = box(baseline: 0.16em, image("../img/emoji_" + name + ".png", height: 1.15em))
 
   // Left panel: realistic chat UI mockup
   lbl((0.1, 4.1), [*What actually happened*], anchor: "west", size: 0.8em, fill: dark)
@@ -84,11 +80,11 @@
   // Assistant bubble (left-aligned, white)
   draw.rect((0.6, -3.45), (10.9, 1.55), fill: white, stroke: 0.9pt + luma(210), radius: 0.22)
   draw.content((5.75, -0.95), box(width: 9.5cm, align(left, text(size: 0.66em, [
-    Sure! #chip([fish], c: blue) Wait—that's a fish. \
+    Sure! #emj("fish") Wait—that's a fish. \
     #v(0.28em)
-    Here: #chip([horse], c: accent) No, a horse! \
+    Here: #emj("horse") No, a horse! \
     #v(0.28em)
-    Let me try: #chip([dragon], c: green) Sorry... \
+    Let me try: #emj("dragon") Sorry... \
     #v(0.28em)
     #text(fill: muted, size: 0.9em)[_keeps correcting itself in a loop_]
   ]))))
@@ -115,15 +111,15 @@
   lbl((19.65, 2.90), [*seahorse + emoji*], size: 0.6em, fill: violet)
   lbl((19.65, 0.32), [(no token here)], size: 0.54em, fill: muted)
   // Nearest vocabulary tokens
-  for (pt, label, c) in (
-    ((16.0, 2.45), [fish], blue),
-    ((23.3, 2.45), [horse], accent),
-    ((16.1, 0.68), [shell], green),
-    ((23.2, 0.68), [dragon], dark),
+  for (pt, imgname, c) in (
+    ((16.0, 2.45), "fish", blue),
+    ((23.3, 2.45), "horse", accent),
+    ((16.1, 0.68), "shell", green),
+    ((23.2, 0.68), "dragon", dark),
   ) {
     draw.circle(pt, radius: 0.14, fill: c, stroke: 0.8pt + white)
-    let dy = if pt.at(1) > 1.5 { 0.44 } else { -0.44 }
-    lbl((pt.at(0), pt.at(1) + dy), chip(label, c: c), size: 0.62em)
+    let dy = if pt.at(1) > 1.5 { 0.5 } else { -0.5 }
+    draw.content((pt.at(0), pt.at(1) + dy), image("../img/emoji_" + imgname + ".png", height: 0.62cm))
   }
   lbl((25.35, -0.35), [token space], anchor: "east", size: 0.52em, fill: muted)
 
@@ -194,11 +190,11 @@
 #lead[Log scales make exponentials look calm and linear. Plotting the exact same numbers on a linear axis shows why progress feels sudden.]
 #fig(s: 88%, {
   // Left panel: METR 50% task horizon on linear y-axis
-  let w = 11.2
-  let h = 6.4
+  let w = 12.0
+  let h = 6.6
   let sx = scale-fn((2023.0, 2027.0), w)
   let sy = scale-fn((0.0, 45.0), h)
-  lbl((0, h + 0.72), [*METR 50% task horizon — linear scale*], anchor: "west", size: 0.78em)
+  lbl((0, h + 0.65), [*METR 50% task horizon — linear scale*], anchor: "west", size: 0.78em)
   axes(
     w, h,
     ((2023, [2023]), (2024, [2024]), (2025, [2025]), (2026, [2026]), (2027, [2027])),
@@ -218,50 +214,26 @@
   )
   draw.line(..pts.map(((x, y)) => (sx(x), sy(y))), stroke: (paint: accent, thickness: 2.2pt, join: "round"))
   for (x, y) in pts {
-    draw.circle((sx(x), sy(y)), radius: 0.14, fill: blue, stroke: 0.7pt + white)
+    draw.circle((sx(x), sy(y)), radius: 0.15, fill: blue, stroke: 0.7pt + white)
   }
-  // Annotations on left panel
-  lbl((sx(2024.35), sy(10.5)), [*2023–2025: under 2 h* \ #text(size: 0.85em, fill: muted)[GPT-4, Claude 3.5, o1, 3.7, o3]], size: 0.62em, fill: dark)
-  arr((sx(2024.35), sy(6.5)), (sx(2024.85), sy(1.8)), c: muted, w: 1.2pt)
-  lbl((sx(2026.42), sy(40.8)), [*late 2026: \~40 h* \ #text(size: 0.85em, fill: muted)[Opus 5.5 / GPT-6 Astra]], anchor: "east", size: 0.64em, fill: accent)
+  // Point labels on left panel
+  lbl((sx(2023.21) + 0.1, sy(3.8)), [GPT-4], anchor: "west", size: 0.56em, fill: muted)
+  arr((sx(2023.45), sy(2.5)), (sx(2023.21), sy(0.45)), c: muted, w: 0.8pt)
+  lbl((sx(2024.85), sy(8.2)), [o1 / o3], anchor: "east", size: 0.56em, fill: muted)
+  arr((sx(2024.88), sy(7.1)), (sx(2025.25), sy(2.5)), c: muted, w: 0.8pt)
+  lbl((sx(2025.65), sy(6.5)), [Opus 4.5], anchor: "east", size: 0.58em)
+  lbl((sx(2025.95), sy(14.5)), [Opus 4.6 (13 h)], anchor: "east", size: 0.58em)
+  lbl((sx(2026.52), sy(40.8)), [*Opus 5.5 / GPT-6 Astra* \ (\~40 h)], anchor: "east", size: 0.62em, fill: accent)
 
-  // Right panel: Why exponentials surprise us (inspired by Tim Urban / Wait But Why)
-  let rx0 = 13.6
-  let rw = 11.4
-  lbl((rx0, h + 0.72), [*Why exponentials surprise us*], anchor: "west", size: 0.78em)
-  draw.line((rx0, 0), (rx0 + rw, 0), stroke: 1pt + muted)
-  lbl((rx0 + rw / 2, -0.55), [time →], size: 0.62em, fill: muted)
-  // Horizontal dashed reference lines
-  draw.line((rx0, 2.55), (rx0 + rw, 2.55), stroke: (paint: luma(175), thickness: 0.9pt, dash: "dashed"))
-  lbl((rx0 + 0.15, 2.88), [average human], anchor: "west", size: 0.6em, fill: muted)
-  draw.line((rx0, 4.65), (rx0 + rw, 4.65), stroke: (paint: luma(155), thickness: 0.9pt, dash: "dashed"))
-  lbl((rx0 + 0.15, 4.98), [expert], anchor: "west", size: 0.6em, fill: muted)
-  // Exponential curve shooting vertically
-  let curve = range(41).map(i => {
-    let t = i / 40
-    (rx0 + 0.3 + t * 10.3, 0.08 * calc.pow(80, t))
-  })
-  draw.line(..curve, stroke: (paint: accent, thickness: 2.3pt, join: "round"), mark: (end: ">", fill: accent))
-
-  // Tiny stick figure helper
-  let stickman(x, y, c: dark) = {
-    draw.circle((x, y + 0.78), radius: 0.15, fill: white, stroke: 1.2pt + c)
-    draw.line((x, y + 0.63), (x, y + 0.25), stroke: 1.2pt + c)
-    draw.line((x - 0.18, y + 0.48), (x + 0.18, y + 0.48), stroke: 1.2pt + c)
-    draw.line((x, y + 0.25), (x - 0.15, y), stroke: 1.2pt + c)
-    draw.line((x, y + 0.25), (x + 0.15, y), stroke: 1.2pt + c)
-  }
-  // Stickman 1 on the flat knee
-  stickman(rx0 + 4.8, 0.68, c: blue)
-  bx((rx0 + 3.0, 1.85), 3.2, 0.78, ["Cute tricks!"], c: blue, size: 0.62em)
-  draw.line((rx0 + 4.1, 1.46), (rx0 + 4.62, 1.38), stroke: 0.9pt + blue)
-  // Stickman 2 just past the bend
-  stickman(rx0 + 8.35, 2.58, c: accent)
-  bx((rx0 + 5.45, 3.85), 4.1, 0.84, [*"Wait, what?!"*], c: accent, size: 0.62em)
-  draw.line((rx0 + 7.5, 3.55), (rx0 + 8.15, 3.32), stroke: 0.9pt + accent)
+  // Right panel: actual Wait But Why comic ("Reality")
+  let rx = 13.5
+  let ih = 7.4
+  draw.content((rx, -0.55), image("../img/waitbutwhy_reality.jpg", height: ih * 1cm), anchor: "south-west")
+  // Cleanly mask out the stray red pointer arrow from the meme's top-left edge
+  draw.rect((rx - 0.05, 4.55), (rx + 2.95, 6.95), fill: white, stroke: none)
 })
 #key[On a linear scale, years of quiet doubling look flat—right up until the curve goes vertical.]
-#src[Left: same METR Q4 2026 data as previous slide, linear y-axis @metr_capabilities_2026. Right: redrawn after Tim Urban, Wait But Why (2015).]
+#src[Left: same METR Q4 2026 data as previous slide, linear y-axis @metr_capabilities_2026. Right: Tim Urban, Wait But Why (2015).]
 #speaker-note[This is the exact same dataset as the previous slide—nothing changed except replacing the logarithmic y-axis with a linear one. For three full years (2023 to 2025), every headline release sat flat along the bottom edge under two hours, making sceptics conclude progress had plateaued. Then one more year of the same doubling rate took the curve almost straight up to \~40 hours.]
 
 == Reliable work is much shorter than possible work

@@ -5,14 +5,58 @@
 // (+) in the corner marks slides that can be skipped live.
 
 == The whole loop
-#fig({
-  let xs = (0, 5.2, 10.4, 15.6, 20.8)
-  for (x, s, c) in xs.zip(([text], [tokens], [*model*], [probabilities], [pick one]), (dark, dark, accent, dark, dark)) {
-    bx((x, 0), 3.8, 1.5, s, c: c, size: 0.8em)
+#fig(s: 94%, {
+  let card(x, w, title, c: dark) = {
+    draw.rect((x - w / 2, -1.65), (x + w / 2, 1.65), radius: 0.14, fill: c.lighten(92%), stroke: 1.1pt + c)
+    lbl((x, 1.1), strong(title), size: 0.72em, fill: c)
+    draw.line((x - w / 2 + 0.3, 0.68), (x + w / 2 - 0.3, 0.68), stroke: 0.6pt + c.lighten(60%))
   }
-  for i in range(4) { arr((xs.at(i) + 2, 0), (xs.at(i + 1) - 2, 0)) }
-  arr((20.8, -0.85), (20.8, -3), (5.2, -3), (5.2, -0.85), c: accent, w: 2.5pt)
-  lbl((13, -2.45), [append the chosen token and run the model again], size: 0.8em)
+  let chip(pos, w, txt, c: blue, solid: false) = {
+    let (x, y) = pos
+    draw.rect(
+      (x - w / 2, y - 0.42), (x + w / 2, y + 0.42), radius: 0.08,
+      fill: if solid { c } else { c.lighten(82%) }, stroke: 1.1pt + c,
+    )
+    lbl(pos, raw(txt), size: 0.66em, fill: if solid { white } else { dark })
+  }
+
+  // 1. text
+  card(0, 4.0, [text])
+  lbl((0, -0.45), ["The cat sat"], size: 0.76em)
+
+  // 2. tokens
+  card(5.75, 4.9, [tokens])
+  chip((4.25, -0.45), 1.3, "The", c: blue)
+  chip((5.75, -0.45), 1.3, "cat", c: green)
+  chip((7.25, -0.45), 1.3, "sat", c: violet)
+
+  // 3. model
+  bx((11.15, 0), 3.3, 3.3, [*model*], c: accent, size: 0.9em)
+
+  // 4. probabilities
+  card(16.85, 5.5, [probabilities])
+  let probs = (("on", 62, accent), ("down", 19, blue.lighten(20%)), ("in", 8, blue.lighten(20%)))
+  for (i, (w, p, c)) in probs.enumerate() {
+    let y = 0.22 - i * 0.66
+    let bw = p / 62 * 1.95
+    lbl((15.72, y), raw(w), anchor: "east", size: 0.62em, fill: if i == 0 { dark } else { muted })
+    draw.rect((15.9, y - 0.2), (15.9 + bw, y + 0.2), fill: c, stroke: none, radius: (east: 0.06))
+    lbl((15.9 + bw + 0.16, y), if i == 0 { strong[#p%] } else { [#p%] }, anchor: "west", size: 0.6em, fill: if i == 0 { accent } else { muted })
+  }
+
+  // 5. pick one
+  card(22.55, 3.3, [pick one])
+  chip((22.55, -0.45), 1.5, "on", c: accent, solid: true)
+
+  // forward arrows
+  for (x1, x2) in ((2.12, 3.18), (8.32, 9.38), (12.92, 13.98), (19.72, 20.78)) {
+    arr((x1, 0), (x2, 0))
+  }
+
+  // orange loop arrow visibly carrying [on] back to tokens
+  arr((22.55, -1.8), (22.55, -3.55), (5.75, -3.55), (5.75, -1.8), c: accent, w: 2.5pt)
+  chip((14.15, -3.55), 1.5, "on", c: accent, solid: true)
+  lbl((14.15, -4.45), [append the chosen token and run the model again], size: 0.78em)
 })
 #key[The model only outputs probabilities for the next token. The loop around it writes the text.]
 #speaker-note[The model keeps no state between requests: everything it sees is in the prompt and the tokens generated so far. Tokens are decoded back to text only for display.]

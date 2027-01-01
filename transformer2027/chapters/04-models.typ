@@ -183,16 +183,66 @@
 == Will looping become the default?
 #lead(n: 4)[*Whole layers.* What speaks for reusing layers, and what against it?]
 #skippable
-#grid(columns: (1fr, 1fr), gutter: 2em, align: top,
-  [
-    *For*
-    - Same quality for 7--18% less training compute (equal cost per token, weights and cache) @wang_smelt_2026
-    - Each pass can pick different experts @lee_sparse_2026
-  ],
-  [
-    *Against*
-    - No such advantage for models without experts @lee_sparse_2026
-    - A repeated layer is worth less than a new one @schwethelm_how_2026
-  ],
-)
+#fig(s: 92%, {
+  // Left panel: Dense model — Against
+  draw.rect((0, -4.55), (12.1, 3.65), radius: 0.18, fill: red.lighten(95%), stroke: 1.2pt + red.lighten(30%))
+  lbl((6.05, 3.05), [*Dense model* — #text(fill: red)[*Against*]], size: 0.78em)
+
+  // Solid blue MLP block
+  bx((6.05, 0.15), 4.6, 2.2, [*same MLP* \ all weights active], c: blue, solid: true, size: 0.74em)
+
+  // Pass 1 (blue) in and out
+  arr((0.65, 0.65), (3.6, 0.65), c: blue, w: 2pt)
+  lbl((1.45, 1.05), [pass 1], size: 0.64em, fill: blue)
+  draw.line((8.45, 0.65), (9.9, 0.65), stroke: 2pt + blue)
+
+  // Loop-back into Pass 2 (orange)
+  arr((9.9, 0.65), (9.9, 2.0), (2.55, 2.0), (2.55, -0.35), (3.6, -0.35), c: accent, w: 2pt)
+  lbl((6.2, 2.3), [pass 2 (same weights)], size: 0.64em, fill: accent)
+  arr((8.45, -0.35), (11.2, -0.35), c: accent, w: 2pt)
+
+  // Caption bar (left)
+  draw.rect((0.55, -4.15), (11.55, -2.35), radius: 0.12, fill: red.lighten(88%), stroke: 0.9pt + red.lighten(40%))
+  draw.content((6.05, -3.25), box(width: 10.3cm, align(center, text(size: 0.66em, fill: dark)[
+    No advantage without experts; a repeated layer is worth less than a new one
+  ])))
+
+  // Right panel: MoE model — For
+  draw.rect((13.1, -4.55), (25.2, 3.65), radius: 0.18, fill: green.lighten(95%), stroke: 1.2pt + green)
+  lbl((19.15, 3.05), [*MoE model* — #text(fill: green)[*For*]], size: 0.78em)
+
+  // Compact 6x4 expert grid
+  let p1 = (1, 10, 13)
+  let p2 = (4, 16, 20)
+  let (gx, gy, gs) = (18.95, 1.45, 0.64)
+  cells((gx, gy), 24, 6, gs, i => if i in p1 { blue } else if i in p2 { accent } else { luma(222) })
+  lbl((gx + 3 * gs - 0.05, 1.92), [different experts per pass], size: 0.64em, fill: green)
+
+  // Router pass boxes
+  bx((15.3, 0.9), 2.5, 0.95, [*pass 1*], c: blue, size: 0.68em)
+  bx((15.3, -0.5), 2.5, 0.95, [*pass 2*], c: accent, size: 0.68em)
+
+  // Routing arrows from Pass 1 (blue) and Pass 2 (orange)
+  for i in p1 {
+    let tx = gx + calc.rem(i, 6) * gs + gs * 0.43
+    let ty = gy - calc.quo(i, 6) * gs - gs * 0.43
+    arr((16.6, 0.9), (tx - 0.25, ty), c: blue, w: 1.4pt)
+  }
+  for i in p2 {
+    let tx = gx + calc.rem(i, 6) * gs + gs * 0.43
+    let ty = gy - calc.quo(i, 6) * gs - gs * 0.43
+    arr((16.6, -0.5), (tx - 0.25, ty), c: accent, w: 1.4pt)
+  }
+
+  // Loop-back arrow from Pass 1 output to Pass 2 router
+  arr((23.0, 0.9), (24.0, 0.9), (24.0, -1.65), (15.3, -1.65), (15.3, -1.05), c: accent, w: 1.8pt)
+  lbl((19.65, -1.95), [loop back], size: 0.6em, fill: accent)
+
+  // Callout bar (right)
+  draw.rect((13.65, -4.15), (24.65, -2.35), radius: 0.12, fill: green.lighten(84%), stroke: 1pt + green)
+  draw.content((19.15, -3.25), box(width: 10.3cm, align(center, text(size: 0.66em, fill: dark)[
+    *7–18% less training compute* for equal weights, KV cache, and quality
+  ])))
+})
 #key[My bet: yes, for mixture-of-experts models.]
+#src[Dense vs. MoE looping: @lee_sparse_2026; repeated vs. fresh layers: @schwethelm_how_2026; compute-matched MoE scaling: @wang_smelt_2026.]

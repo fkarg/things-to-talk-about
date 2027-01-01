@@ -96,21 +96,43 @@
 
 == Reasoning models: thinking in the token stream
 #lead[Automatic practice teaches models to write a scratchpad before answering, spending extra decode tokens on harder problems.]
-#fig(s: 94%, {
-  bx((2.4, 2.0), 4.4, 1.5, [*prompt* \ hard bug / proof], c: dark, size: 0.72em)
-  arr((4.7, 2.0), (5.8, 2.0))
-  lbl((12.4, 3.2), [*hidden scratchpad* — hundreds to thousands of decode tokens], size: 0.68em, fill: violet)
-  bx((12.4, 2.0), 13.0, 1.5, [`<think>` try an idea, backtrack, verify ... `</think>`], c: violet, size: 0.72em, dash: "dashed")
-  arr((19.0, 2.0), (20.1, 2.0))
-  bx((22.4, 2.0), 4.4, 1.5, [*answer* \ shown to user], c: green, solid: true, size: 0.72em)
-  draw.line((12.4, 1.15), (12.4, 0.25), stroke: 1.4pt + violet)
-  draw.line((4.2, 0.25), (20.6, 0.25), stroke: 1.4pt + violet)
-  arr((4.2, 0.25), (4.2, -0.55), c: violet, w: 1.4pt)
-  arr((12.4, 0.25), (12.4, -0.55), c: violet, w: 1.4pt)
-  arr((20.6, 0.25), (20.6, -0.55), c: violet, w: 1.4pt)
-  bx((4.2, -1.9), 7.4, 2.5, [*Decode bandwidth* \ every thinking token reads all weights again], c: accent, size: 0.68em)
-  bx((12.4, -1.9), 7.4, 2.5, [*KV cache grows* \ longer traces eat memory and slow attention], c: blue, size: 0.68em)
-  bx((20.6, -1.9), 7.4, 2.5, [*Token bill multiplies* \ you pay output rates for hidden tokens too], c: dark, size: 0.68em)
+#fig(s: 95%, {
+  // Top row: Normal
+  lbl((2.5, 2.75), [*Normal*], anchor: "east", size: 0.78em)
+  bx((4.5, 2.75), 3.3, 1.15, [*prompt*], c: dark, solid: true, size: 0.72em)
+  arr((6.3, 2.75), (7.1, 2.75))
+  bx((8.95, 2.75), 3.3, 1.15, [*answer*], c: green, solid: true, size: 0.72em)
+  lbl((11.0, 2.75), [short decode, small KV cache], anchor: "west", size: 0.66em, fill: muted)
+
+  // Bottom row: Reasoning
+  lbl((2.5, 0.55), [*Reasoning*], anchor: "east", size: 0.78em)
+  bx((4.5, 0.55), 3.3, 1.15, [*prompt*], c: dark, solid: true, size: 0.72em)
+  arr((6.3, 0.55), (7.1, 0.55))
+
+  // Long segmented violet <think> ribbon
+  lbl((13.9, 1.62), [`<think>` hidden scratchpad — hundreds to thousands of decode tokens `</think>`], size: 0.65em, fill: violet)
+  draw.rect((7.25, -0.12), (20.55, 1.22), radius: 0.14, fill: violet.lighten(93%), stroke: (paint: violet, thickness: 1.1pt, dash: "dashed"))
+  bx((8.75, 0.55), 2.55, 0.92, [try A], c: violet, size: 0.68em)
+  arr((10.12, 0.55), (10.65, 0.55), c: violet, w: 1.3pt)
+  bx((12.45, 0.55), 3.4, 0.92, [backtrack ×], c: violet, size: 0.68em)
+  arr((14.25, 0.55), (14.78, 0.55), c: violet, w: 1.3pt)
+  bx((16.38, 0.55), 3.0, 0.92, [verify ✓], c: violet, size: 0.68em)
+  arr((17.98, 0.55), (18.51, 0.55), c: violet, w: 1.3pt)
+  bx((19.45, 0.55), 1.65, 0.92, [...], c: violet, size: 0.68em)
+
+  arr((20.7, 0.55), (21.5, 0.55))
+  bx((23.35, 0.55), 3.3, 1.15, [*answer*], c: green, solid: true, size: 0.72em)
+
+  // Rising shaded KV-cache ramp beneath <think> + answer
+  draw.line((7.3, -1.95), (25.0, -1.95), (25.0, -0.45), close: true, fill: blue.lighten(82%), stroke: none)
+  draw.line((7.3, -1.95), (25.0, -0.45), stroke: 1.8pt + blue)
+  draw.line((7.3, -1.95), (25.0, -1.95), stroke: 0.9pt + blue.lighten(30%))
+  lbl((24.6, -1.48), [*KV cache grows* with every token], anchor: "east", size: 0.66em, fill: blue)
+
+  // Billing bracket spanning both <think> and answer
+  draw.line((7.3, -2.22), (7.3, -2.52), (25.0, -2.52), (25.0, -2.22), stroke: 1.5pt + accent)
+  draw.line((16.15, -2.52), (16.15, -2.75), stroke: 1.5pt + accent)
+  lbl((16.15, -3.22), [every token loads all weights (bandwidth), grows KV cache, and bills at output rates], size: 0.7em, fill: dark)
 })
 #key[Extra thinking happens in the token stream, making fast decode, small KV caches, and speculative decoding even more valuable.]
 #src[Test-time compute via RL-trained reasoning traces: @deepseekai_deepseekr1_2025. Chain-of-thought monitorability: @korbak_cot_2025]

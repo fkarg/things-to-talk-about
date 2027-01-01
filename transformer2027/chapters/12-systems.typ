@@ -25,14 +25,60 @@
 
 == A tool call is just text
 #lead[How does a model that only writes text run a tool?]
-#grid(columns: (1.5fr, 1fr), gutter: 1.5em, align: horizon,
-  block(fill: accent.lighten(88%), inset: 0.8em, radius: 4pt, width: 100%, text(size: 0.72em, raw(block: true, "I'll look at the file.\n\n<tool_call>\n{\"name\": \"read_file\",\n \"arguments\": {\"path\": \"main.typ\"}}\n</tool_call>"))),
-  [
-    *The model* writes this, token by token.
+#fig(s: 94%, {
+  // Top lane: Model output stream
+  lbl((0.0, 2.85), [*Model output stream* #text(fill: muted, size: 0.88em)[(emitted token by token)]], anchor: "west", size: 0.74em)
 
-    *The harness* spots it, checks it, runs it and pastes the result back.
-  ],
-)
+  // Prose token chips
+  let prose = (("I'll", 1.45), ("look", 1.55), ("at", 1.05), ("the", 1.3), ("file.", 1.65))
+  let px = 0.0
+  for (tok, w) in prose {
+    bx((px + w / 2, 1.55), w, 1.05, raw(tok), c: dark, size: 0.66em)
+    px += w + 0.18
+  }
+  lbl((3.85, 0.74), [normal prose tokens], size: 0.58em, fill: muted)
+
+  // Highlighted special + JSON chips
+  bx((9.65, 1.55), 3.15, 1.05, raw("<tool_call>"), c: accent, solid: true, size: 0.62em)
+  bx((14.85, 1.55), 6.8, 1.25, raw("{\"name\": \"read_file\",\n \"path\": \"main.typ\"}"), c: accent, size: 0.58em)
+  bx((20.15, 1.55), 3.35, 1.05, raw("</tool_call>"), c: accent, solid: true, size: 0.62em)
+
+  // Vertical dashed "model stops here" line
+  draw.line((22.15, 2.5), (22.15, 0.55), stroke: (paint: red, thickness: 1.6pt, dash: "dashed"))
+  lbl((22.15, 2.85), [*model stops here*], size: 0.66em, fill: red)
+
+  // Bottom lane: Harness (drawn before handoff arrow so the arrow sits on top)
+  draw.rect((0.0, -0.55), (22.0, -3.55), radius: 0.18, fill: blue.lighten(96%), stroke: (paint: blue, thickness: 1.3pt, dash: "dashed"))
+  lbl((0.35, -0.88), [*Harness*], anchor: "west", size: 0.74em, fill: blue)
+
+  // Handoff arrow from </tool_call> to Harness
+  arr((20.15, 0.95), (20.15, 0.15), (3.25, 0.15), (3.25, -1.28), c: blue, w: 1.5pt)
+  lbl((11.7, 0.38), [harness spots `</tool_call>` and intercepts], size: 0.62em, fill: blue)
+
+  bx((3.25, -2.25), 5.6, 1.75, [*parse & check* \ `read_file("main.typ")`], c: blue, size: 0.6em)
+  arr((6.15, -2.25), (7.05, -2.25), c: blue, w: 1.5pt)
+
+  // Run read_file against a tiny file icon
+  draw.rect((7.15, -1.38), (12.65, -3.12), radius: 0.1, fill: blue.lighten(86%), stroke: 1pt + blue)
+  lbl((8.95, -1.98), [*run* `read_file`], size: 0.64em, fill: dark)
+  lbl((8.95, -2.55), [read from disk], size: 0.58em, fill: muted)
+  // Tiny file icon at x=11.05..11.95, y=-1.70..-2.80
+  draw.line((11.05, -1.72), (11.68, -1.72), (11.95, -1.99), (11.95, -2.78), (11.05, -2.78), close: true, fill: white, stroke: 1pt + dark)
+  draw.line((11.68, -1.72), (11.68, -1.99), (11.95, -1.99), stroke: 0.9pt + dark)
+  draw.line((11.2, -2.15), (11.8, -2.15), stroke: 0.7pt + muted)
+  draw.line((11.2, -2.36), (11.8, -2.36), stroke: 0.7pt + muted)
+  draw.line((11.2, -2.57), (11.65, -2.57), stroke: 0.7pt + muted)
+
+  arr((12.75, -2.25), (13.65, -2.25), c: green, w: 1.5pt)
+
+  // Green <tool_response> chip block
+  bx((17.7, -2.25), 7.9, 1.75, [#text(fill: green)[*`<tool_response>`*] \ `...contents of main.typ...` \ #text(fill: green)[*`</tool_response>`*]], c: green, size: 0.57em)
+
+  // Return arrow back to context so model resumes
+  arr((21.75, -2.25), (23.75, -2.25), (23.75, 0.95), c: green, w: 1.8pt)
+  lbl((23.75, 1.55), [*model* \ *resumes*], size: 0.68em, fill: green)
+  lbl((23.95, -0.55), [paste into \ context], anchor: "west", size: 0.58em, fill: green)
+})
 #key[Nothing happens until the harness runs it.]
 #src[Format varies by model. @huggingface_tooluse_2026]
 #speaker-note[Those `<tool_call>` and `</tool_call>` markers are usually single special tokens in the model's vocabulary—the same mechanism from chapter 1 that separates system, user, and assistant turns.]
@@ -129,11 +175,68 @@
 
 == Coding agents search with grep
 #lead[Do coding agents need vector search too?]
-#fig({
-  let ns = ([Claude Code], [Codex], [Gemini CLI], [OpenCode], [OpenHands], [Aider], [Mistral Vibe], [Mini-SWE-Agent], [Hermes], [Pi], [OpenClaw])
-  lbl((12, 1.6), [Which of these 11 coding agents find code with vector search?], size: 0.9em)
-  for (i, n) in ns.enumerate() { let r = calc.quo(i, 4); bx((3 + calc.rem(i, 4) * 6 + if r == 2 { 3 } else { 0 }, -r * 1.5), 5.7, 1.25, n, c: luma(150), size: 0.78em) }
-  lbl((12, -4.9), text(fill: accent)[*None.*], size: 1.5em)
+#block(
+  width: 100%,
+  fill: luma(245),
+  stroke: 0.8pt + luma(212),
+  radius: 4pt,
+  inset: (x: 0.85em, y: 0.45em),
+  below: 0.55em,
+  text(size: 0.56em)[
+    #text(fill: accent)[*0 of 11 coding agents use vector search:*]
+    #text(fill: dark)[Claude Code · Codex · Gemini CLI · OpenCode · OpenHands · Aider \ Mistral Vibe · Mini-SWE-Agent · Hermes · Pi · OpenClaw]
+  ],
+)
+#fig(s: 93%, {
+  // Query pill
+  bx((12.0, 2.75), 9.2, 0.92, [query: `handleAuthError`], c: dark, size: 0.72em)
+  arr((9.6, 2.25), (5.6, 1.6), c: red.lighten(15%), w: 1.4pt)
+  arr((14.4, 2.25), (18.4, 1.6), c: green, w: 1.4pt)
+
+  // Left: Vector search (red/muted frame)
+  draw.rect((0.0, 1.55), (11.2, -3.25), radius: 0.16, fill: red.lighten(95%), stroke: 1.4pt + red.lighten(25%))
+  lbl((0.45, 1.12), [*Vector search*], anchor: "west", size: 0.76em, fill: red)
+  lbl((10.75, 1.12), [similar meaning], anchor: "east", size: 0.62em, fill: muted)
+  draw.line((0.35, 0.75), (10.85, 0.75), stroke: 0.7pt + red.lighten(65%))
+
+  let vhits = (
+    ("loginTimeout()", "0.84  fuzzy"),
+    ("checkSession()", "0.81  fuzzy"),
+    ("auth_config.md", "0.79  fuzzy"),
+  )
+  for (i, (name, score)) in vhits.enumerate() {
+    let y = 0.18 - i * 0.92
+    draw.rect((0.45, y + 0.34), (10.75, y - 0.34), radius: 0.08, fill: white, stroke: 0.7pt + luma(215))
+    lbl((0.75, y), raw(name), anchor: "west", size: 0.66em, fill: muted)
+    lbl((10.45, y), score, anchor: "east", size: 0.6em, fill: muted)
+  }
+  draw.rect((0.45, -2.35), (10.75, -3.02), radius: 0.08, fill: red.lighten(86%), stroke: 0.8pt + red.lighten(40%))
+  lbl((5.6, -2.68), [× misses literal caller `retry.ts:42`], size: 0.66em, fill: red)
+
+  // Right: grep handleAuthError (green frame)
+  draw.rect((12.8, 1.55), (24.0, -3.25), radius: 0.16, fill: green.lighten(95%), stroke: 1.4pt + green)
+  lbl((13.25, 1.12), [*`grep handleAuthError`*], anchor: "west", size: 0.72em, fill: green)
+  lbl((23.55, 1.12), [exact match], anchor: "east", size: 0.62em, fill: green)
+  draw.line((13.15, 0.75), (23.65, 0.75), stroke: 0.7pt + green.lighten(55%))
+
+  let ghits = (
+    ("api.ts:18", "handleAuthError(res)"),
+    ("retry.ts:42", "handleAuthError(err)"),
+    ("oauth.ts:91", "return handleAuthError(tok)"),
+  )
+  for (i, (loc, code)) in ghits.enumerate() {
+    let y = 0.18 - i * 0.92
+    draw.rect((13.25, y + 0.34), (23.55, y - 0.34), radius: 0.08, fill: white, stroke: 0.8pt + green.lighten(45%))
+    lbl((13.55, y), text(fill: green)[*#raw(loc)*], anchor: "west", size: 0.64em)
+    lbl((16.75, y), raw(code), anchor: "west", size: 0.6em, fill: dark)
+  }
+
+  // Bottom bar inside green frame: every caller + inspect -> refine loop
+  lbl((13.35, -2.68), [✓ all callers found], anchor: "west", size: 0.64em, fill: green)
+  bx((19.35, -2.68), 1.9, 0.62, [inspect], c: green, size: 0.58em)
+  arr((20.4, -2.55), (21.55, -2.55), c: green, w: 1.2pt)
+  bx((22.6, -2.68), 1.9, 0.62, [refine], c: green, size: 0.58em)
+  arr((21.55, -2.81), (20.4, -2.81), c: green, w: 1.2pt)
 })
 #key[When you need every caller of `handleAuthError`, exact string search beats vector similarity.]
 #src[As of July 2026. @barbaste_harness_2026]
