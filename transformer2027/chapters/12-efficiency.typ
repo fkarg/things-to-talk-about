@@ -69,8 +69,8 @@
   for (x, y, t) in ((0, 100, [*\$100*]), (3, 37.5, [*\$37*]), (6, 16.8, [*\$17*]), (12, 4.7, [*\$4.70*]), (24, 0.75, [*75 cents*])) { lbl((sx(x) + 0.35, sy(y) + 0.3), t, anchor: "west", size: 0.8em) }
 })
 #key[If something is only just affordable, wait a few months.]
-#src[Not the same average as the 3 cents before: this one follows a score from the day it is first reached. Five benchmarks: rates fitted by Epoch AI @epoch_plunging_2026, added up over time by me. Based on API prices, which reflect competition, margins and subsidies alongside compute cost.]
-#speaker-note[The drop is fastest at the start: about 75x a year when a score is brand new, 9x after one year, under 5x after two. Keep in mind these are retail API prices rather than raw serving costs—price wars, shrinking margins, and loss-leading subsidies can push prices down faster than hardware and model efficiency alone.]
+#src[Follows a score from the day it is first reached across five benchmarks: rates fitted by Epoch AI @epoch_plunging_2026, accumulated over time; local open-weight lag: @epoch_laptop_2026. Retail API prices reflect competition, margins and subsidies alongside compute cost.]
+#speaker-note[The drop is fastest at the start: about 75x a year when a score is brand new, 9x after one year, under 5x after two. Open-weight models that fit on a 48 GB laptop now lag the frontier by just 11.2 months. Keep in mind these are retail API prices rather than raw serving costs—price wars, shrinking margins, and loss-leading subsidies push prices down faster than efficiency alone. And while per-token prices fell over 80% in 2026, total developer bills often stayed flat or rose as agentic loops and reasoning traces burned far more tokens.]
 
 == The best score does not get steadily cheaper
 #lead[Holding the bar fixed, prices fall fast. What happens if you always want the highest score?]
@@ -93,5 +93,5 @@
   lbl((1, sy(0.012)), [#text(fill: blue)[●] *cheapest model solving a third* \ (what the best managed in April 2025)], anchor: "west", size: 0.75em)
 })
 #key[Reaching a fixed bar got 300x cheaper, while the frontier price keeps jumping up and down.]
-#src[FrontierMath tiers 1--3, a test with very hard maths problems. Shown on the day prices were recorded. Released: o4-mini April 2025, GPT-5 mini August, GPT-5 Pro October, Claude Opus 4.6 February 2026, GPT-5.4 Pro March, GPT-5.6 Sol July. Calculated from Epoch AI's data @roodman_inferencecost_2026]
-#speaker-note[Deflation only applies when you hold the target capability constant. Every time a lab pushes the frontier higher—often by spending far more inference-time compute on reasoning—the price of the best available answer can jump tenfold before eventually falling back down.]
+#src[FrontierMath tiers 1--3, shown on the day prices were recorded. Released: o4-mini Apr 2025, GPT-5 mini Aug, GPT-5 Pro Oct, Claude Opus 4.6 Feb 2026, GPT-5.4 Pro Mar, GPT-5.6 Sol Jul. Data: @roodman_inferencecost_2026; Erdős follow-up: @epoch_erdos_2026]
+#speaker-note[Deflation only applies when you hold the target capability constant. Every time a lab pushes the frontier higher—often by spending far more inference-time compute on reasoning—the price of the best available answer can jump tenfold before eventually falling back down. Two December 2026 updates: FrontierMath Tiers 1–3 reached ~95–98% and Tier 4 hit 100%; and in Epoch's \$4.5M follow-up on 68 open Erdős problems, a \$300 run on GPT-6.2 Astra beat a \$9,600 run on GPT-6 Astra—one generation wiped out a 32x inference-spend lead—while communicating 32-agent swarms kept improving where independent retries plateaued.]

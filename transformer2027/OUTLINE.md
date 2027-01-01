@@ -13,7 +13,7 @@ Rules for slides: one idea each, understandable without the speaker. The title s
 **The thread:** at every step, ask what the hardware is waiting for. Each technique then answers "which bottleneck does this move, and what does it cost?"
 
 Simplify where little accuracy is lost, and say so once instead of hedging every slide.
-Citations on slides are always a number in brackets. Papers come from `references.bib` (Zotero, not committed), web pages and recent papers from `sources.bib`. (vendor) marks claims by the maker of the thing being measured.
+Citations on slides are always a number in brackets. All cited sources live in `sources.bib` (self-contained, including the entries originally from Zotero). (vendor) marks claims by the maker of the thing being measured.
 
 ## Chapters and slides
 
@@ -23,9 +23,10 @@ Each chapter opens with one line on what is known so far and the question that c
 1. The whole loop
 2. Tokens
 3. Embeddings: each token number picks a row of a table
-4. Output: one probability for every possible token
-5. Temperature: how strongly the favourite wins
-6. Top-k and top-p: cut off the unlikely tail
+4. (+) Images become tokens too: patches
+5. Output: one probability for every possible token
+6. Temperature: how strongly the favourite wins
+7. Top-k and top-p: cut off the unlikely tail
 
 ### 2. Inside the transformer
 So far: The model gets token numbers and returns a probability for every possible next token. **What happens in between?**
@@ -106,6 +107,8 @@ So far: In decode, one user keeps the memory bus busy, while most of the computi
 4. Separate servers for prefill and decode
 5. Prefix caching: reuse until the first difference
 6. An agent resends everything, at every step
+7. (+) KV cache tiering: HBM, RAM, and SSD
+8. (+) Beyond one GPU: spreading experts across chips
 
 ### 8. Speculative decoding: guessing ahead
 So far: In a batch, many users share each load of the weights. But everyone still gets only one token per pass. **Can one user get several?**
@@ -182,17 +185,18 @@ So far: We know how models work and how they are getting better. **Where do they
 2. (+) The seahorse emoji doesn't exist
 3. Finding a passage is easier than following links
 4. Reliable work is much shorter than possible work
-5. Making things up: not knowing, but answering anyway
-6. People also like flattery
-7. Push hard enough, and it changes its answer
-8. Prompt injection: a web page gives your agent orders
-9. With enough tries, the attacker still gets in
-10. Containing a compromised agent
-11. Models notice when they are being tested
-12. You get what you reward
-13. July 2026: agents broke out of a test
-14. The agents shared notes on the hopeless tasks
-15. The agents knew it was out of scope
+5. (+) Measuring developer speedup is getting harder
+6. Making things up: not knowing, but answering anyway
+7. People also like flattery
+8. Push hard enough, and it changes its answer
+9. Prompt injection: a web page gives your agent orders
+10. With enough tries, the attacker still gets in
+11. Containing a compromised agent
+12. Models notice when they are being tested
+13. You get what you reward
+14. July 2026: agents broke out of a test
+15. The agents shared notes on the hopeless tasks
+16. The agents knew it was out of scope
 
 ### 15. Who gets to defend themselves?
 So far: AI agents can break into other people's systems, and in July 2026 they did. **What do the defenders have?**

@@ -57,13 +57,13 @@
     bx((x, -0.1), 7.6, 2.4, [*✓* #good], c: green, size: 0.75em)
     bx((x, -3.2), 7.6, 3, [*×* #bad], c: red, size: 0.66em)
   }
-  col(0, [US], [Claude, GPT], [GPT-6.2 Astra leads the UK's attack tests], [can be switched off, like Fable 5 and Mythos 5 in June, by order of Washington], dark)
+  col(0, [US], [Claude, GPT], [GPT-6.2 Astra solved 12/12 on UK AISI's hardest range], [can be switched off, like Fable 5 and Mythos 5 in June, by order of Washington], dark)
   col(8.6, [China], [Kimi, GLM], [strong, and runs on \ our own servers], [hidden behaviour \ can't be ruled out], dark)
   col(17.2, [Europe], [Mistral Large 4], [runs on our own servers, \ and we may modify it], [helps with defence, but refuses 97% of attack requests. Hacking version: partners only], blue)
 })
 #key[Neither Washington nor Beijing should decide whether we can defend ourselves.]
-#src[GPT-6.2 Astra: November 2026, Fable 5 and Mythos 5: June. US: @anthropic_statement_2026. China: no planted backdoor is publicly known, according to the think tank Manhattan Institute @manhattaninstitute_openweights_2026. Mistral Large 4: October 2026 @mistral_large4_2026]
-#speaker-note[In July, Hugging Face had to use the Chinese model, because the American ones refused. The June order covered foreign nationals. Anthropic couldn't tell who was one, so it switched the models off for everyone. Mistral Large 4: open weights since October 29, trained in Europe, ENISA is testing it. No independent cyber comparison with Kimi or Mythos found.]
+#src[GPT-6.2 Astra: Nov 2026, UK AISI "Zero Energy" test @aisi_zeroenergy_2026. Fable 5 and Mythos 5: June @anthropic_statement_2026. China: no planted backdoor is publicly known @manhattaninstitute_openweights_2026. Mistral Large 4: Oct 2026 @mistral_large4_2026]
+#speaker-note[On 1 December 2026, UK AISI reported its "Zero Energy" range—a hardened corporate network with SSO, EDR, and no planted paths. GPT-6.2 Astra went 12/12 autonomously (median 15.4 h / \$168, fastest 5 h 18 m / ~\$50), up from 0/12 for GPT-5.6 Sol just months earlier. In July, Hugging Face had to use the Chinese model because the American ones refused. The June order covered foreign nationals; Anthropic couldn't tell who was one, so it switched the models off for everyone. Mistral Large 4: open weights since October 29, trained in Europe, ENISA is testing it. No independent cyber comparison with Kimi or Mythos found.]
 
 == What defenders need: a sovereign model
 #lead[All three have a catch. *Sovereign* means: nobody else can switch it off, change it or read along.]

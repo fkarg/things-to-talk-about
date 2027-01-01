@@ -79,7 +79,8 @@ Why is one user so far below the limit? SemiAnalysis blames latency: a pass cons
   lbl((0, -1.2), [*Run it yourself anyway* if the data must not leave, if there is no internet, \ if you can keep the GPU busy, or if nobody else may switch it off.], anchor: "north-west", size: 0.8em)
 })
 #key[A GPU costs the same whether it works or waits.]
-#src[Invented usage. Each square is one hour, each colour one user.]
+#src[Invented usage. Each square is one hour, each colour one user. Local quality gap: open-weight models under 40B parameters lag frontier cloud models by 11.2 months on average @epoch_laptop_2026.]
+#speaker-note[Running locally is increasingly viable on capability alone: Epoch AI (December 2026) found that open-weight models under 40B parameters—small enough to run on a 48 GB laptop—lag frontier cloud models by only 11.2 months on average on the Epoch Capabilities Index @epoch_laptop_2026. For a single user, the main catch is utilisation and burst concurrency rather than raw model quality.]
 
 == Local setups are tuned for one user at a time
 #lead[A personal GPU sits idle most of the day, until you launch 32 agents at once.]

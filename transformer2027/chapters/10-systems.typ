@@ -20,7 +20,8 @@
   lbl((16.4, -2.3), [yes], anchor: "west")
 })
 #key[The harness handles the loop, the permissions, and every tool call around the model.]
-#src[Basic idea: @yao_react_2022. Comparison of eleven harnesses: @barbaste_harness_2026]
+#src[Basic idea: @yao_react_2022. Eleven harnesses: @barbaste_harness_2026. ARC-AGI-3 harness effect: @arcprize_opus56_2026]
+#speaker-note[On ARC-AGI-3 in December 2026, swapping only the harness—same weights—lifted Claude Opus 5.6 from 86.6% (~\$12K) to 100% (~\$7.6K), and GPT-6.3 Astra from 83.0% to 100%. On interactive tasks, harness engineering can matter as much as the weights.]
 
 == A tool call is just text
 #lead[How does a model that only writes text run a tool?]
@@ -123,8 +124,8 @@
   lbl((16, -1.6), [Each file and each \ question becomes a point. \ Close together: probably \ relevant to each other.], anchor: "west", size: 0.8em)
 })
 #key[Search across formats, without turning everything into text first.]
-#src[Schematic. @radford_learning_2021 @faysse_colpali_2024 @meng_vlm2vecv2_2025 @li_qwen3vlembedding_2026]
-#speaker-note[Late interaction (ColBERT, ColPali) keeps one vector per piece instead of one per document, which finds details better and costs more storage.]
+#src[Schematic. @radford_learning_2021 @faysse_colpali_2024 @meng_vlm2vecv2_2025 @li_qwen3vlembedding_2026 @lovr_2025 @mveb_2026]
+#speaker-note[Late interaction (ColBERT, ColPali) keeps one vector per piece instead of one per document, which finds details better at higher storage cost. Long-video benchmarks (MVEB, LoVR) show the same pattern: clip-level or late-interaction retrieval beats cramming an entire video into a single vector.]
 
 == Coding agents search with grep
 #lead[Do coding agents need vector search too?]

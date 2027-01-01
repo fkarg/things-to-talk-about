@@ -138,3 +138,90 @@
 #key[Twice the steps, four times the tokens. Caching makes the resent ones 20 times cheaper.]
 #src[Each row is one request, each square what one step added. Price ratio: Claude Opus 5.6 (December 2026) @anthropic_pricing_2026]
 #speaker-note[Token volume grows quadratically—n steps resend n(n+1)/2 chunks—because the API is stateless and every turn sends the full history. Cached tokens are never completely free: the provider still stores their keys and values in memory, and new tokens still have to read them.]
+
+== KV cache tiering: HBM, RAM, and SSD
+#skippable
+#lead[Prefix caches quickly outgrow GPU memory when thousands of agents pause between tool calls, so servers spill older caches down a memory hierarchy.]
+#fig(s: 88%, {
+  // Subtle container around the single server's HBM + Host RAM
+  draw.rect((6.3, -3.15), (18.4, 0.7), radius: 0.15, stroke: (paint: muted, thickness: 0.8pt, dash: "dashed"), fill: none)
+  lbl((6.5, 1.0), [one inference server], anchor: "west", size: 0.58em, fill: muted)
+
+  // Left: follow-up request and cache-aware router
+  bx((2.4, 1.25), 4.6, 1.35, [*Follow-up tool call* \ sends full history], c: green, size: 0.6em)
+  arr((2.4, 0.54), (2.4, -0.18), c: dark, w: 1.6pt)
+  bx((2.4, -1.2), 4.6, 1.95, [*Cache-aware router* \ pins follow-up steps \ to the warm server], c: accent, solid: true, size: 0.6em)
+  arr((4.75, -1.2), (6.55, -1.2), c: accent, w: 2pt)
+  lbl((5.65, -0.82), [prefix hit], size: 0.56em, fill: accent)
+
+  // Three memory tiers (growing taller with capacity)
+  bx((8.95, -1.2), 4.7, 2.5, [*GPU HBM* \ \~288 GB · \~7.75 TB/s \ #text(size: 0.9em, fill: muted)[active requests]], c: blue, size: 0.58em)
+  bx((15.5, -1.2), 5.3, 3.1, [*Host RAM* \ terabytes · \~100–400 GB/s \ #text(size: 0.9em, fill: muted)[PCIe / NVLink-C2C \ warm prefixes]], c: violet, size: 0.58em)
+  bx((22.4, -1.2), 5.4, 3.6, [*NVMe SSD / shared pool* \ tens of TB · \~10–50 GB/s \ #text(size: 0.9em, fill: muted)[cold agent sessions]], c: dark, size: 0.58em)
+
+  // Evict / reload arrows between HBM and RAM
+  arr((11.35, -0.7), (12.85, -0.7), c: muted, w: 1.5pt)
+  lbl((12.1, -0.35), [evict], size: 0.56em, fill: muted)
+  arr((12.85, -1.7), (11.35, -1.7), c: blue, w: 1.5pt)
+  lbl((12.1, -2.05), [reload], size: 0.56em, fill: blue)
+
+  // Spill / fetch arrows between RAM and NVMe
+  arr((18.15, -0.7), (19.65, -0.7), c: muted, w: 1.5pt)
+  lbl((18.9, -0.35), [spill], size: 0.56em, fill: muted)
+  arr((19.65, -1.7), (18.15, -1.7), c: violet, w: 1.5pt)
+  lbl((18.9, -2.05), [fetch], size: 0.56em, fill: violet)
+
+  // Bottom hierarchy bar
+  arr((6.6, -3.6), (25.1, -3.6), c: muted, w: 1.2pt)
+  lbl((6.6, -4.02), [smaller, faster], anchor: "west", size: 0.6em, fill: muted)
+  lbl((25.1, -4.02), [larger, slower], anchor: "east", size: 0.6em, fill: muted)
+})
+#key[Keeping warm prefixes in RAM or SSD—and routing follow-up steps back to the same server—saves recomputing long prompts.]
+#src[Schematic. Used by Mooncake @qin_mooncake_2024 and LMCache @cheng_lmcache_2025 (vLLM/SGLang connector).]
+#speaker-note[Between tool calls—for example while an agent waits 10 seconds for a test suite to finish—holding its KV cache in scarce GPU HBM wastes capacity needed by active requests. Instead, the server evicts idle prefixes to host RAM or NVMe SSD and reloads them on the next turn, which is still faster than recomputing prefill from scratch. Cache-aware routing (used in Mooncake, NVIDIA Dynamo, and SGLang) sends follow-up turns back to the server that already holds the warm prefix rather than scattering them across the cluster.]
+
+== Beyond one GPU: spreading experts across chips
+#skippable
+#lead[Frontier mixture-of-experts models are too big for one GPU. Large clusters split the experts across dozens of chips.]
+#fig(s: 80%, {
+  let xs = (3.0, 9.0, 15.0, 21.0)
+  let users = ([users 1–64], [users 65–128], [users 129–192], [users 193–256])
+  let exps = ([Experts 1–64], [Experts 65–128], [Experts 129–192], [Experts 193–256])
+
+  // Dashed GPU containers
+  for (i, x) in xs.enumerate() {
+    draw.rect((x - 2.6, -3.3), (x + 2.6, 2.3), radius: 0.15, stroke: (paint: luma(185), thickness: 0.9pt, dash: "dashed"), fill: luma(249))
+    lbl((x, 2.62), strong[GPU #(i + 1)], size: 0.72em)
+  }
+
+  // Row 1: Data-parallel Attention
+  for (i, x) in xs.enumerate() {
+    bx((x, 1.45), 4.6, 1.3, [*Attention* \ #text(size: 0.9em, fill: muted)[#users.at(i)]], c: blue, size: 0.68em)
+  }
+
+  // Row 2: NVLink all-to-all fabric
+  bx((12.0, -0.5), 23.2, 1.0, [*NVLink all-to-all fabric* — dispatch tokens to chosen experts, then return results], c: violet, solid: true, size: 0.7em)
+
+  // Row 3: Expert-parallel MoE blocks
+  for (i, x) in xs.enumerate() {
+    bx((x, -2.45), 4.6, 1.3, [*#exps.at(i)* \ #text(size: 0.88em, fill: muted)[1/#emph[N] of MoE weights]], c: accent, size: 0.68em)
+  }
+
+  // Arrows: dispatch (down, accent) and combine/return (up, green)
+  for x in xs {
+    arr((x - 0.7, 0.77), (x - 0.7, 0.03), c: accent, w: 1.7pt)
+    arr((x + 0.7, 0.03), (x + 0.7, 0.77), c: green, w: 1.7pt)
+    arr((x - 0.7, -1.03), (x - 0.7, -1.77), c: accent, w: 1.7pt)
+    arr((x + 0.7, -1.77), (x + 0.7, -1.03), c: green, w: 1.7pt)
+  }
+
+  // Legend & rack scale note
+  arr((0.4, -3.85), (1.3, -3.85), c: accent, w: 1.7pt)
+  lbl((1.5, -3.85), [dispatch (token #sym.arrow chosen expert)], anchor: "west", size: 0.62em)
+  arr((9.6, -3.85), (10.5, -3.85), c: green, w: 1.7pt)
+  lbl((10.7, -3.85), [combine (return to home GPU)], anchor: "west", size: 0.62em)
+  lbl((23.6, -3.85), [4 of 32–64 GPUs in a rack], anchor: "east", size: 0.62em, fill: muted)
+})
+#key[Wide expert parallelism lets each GPU stream fewer weights and build larger batches per expert, trading memory bandwidth for fast chip-to-chip links.]
+#src[Schematic of data-parallel attention + wide expert parallelism (Wide-EP), standard on NVLink rack systems (GB200/GB300 NVL72) for frontier MoEs like DeepSeek-V4.1-Flash.]
+#speaker-note[Each GPU runs attention on its own batch of users (data parallel), then uses fast NVLink all-to-all communication to route each token to whichever chip holds its chosen experts. Overlapping this communication with compute—as in DeepEP—hides most of the transfer overhead. Because real workloads favour some experts over others, expert load balancers replicate popular "hot" experts across multiple GPUs so one chip does not stall the whole batch. This is why Chapter 9's 30–56 GPU racks deliver far higher throughput per chip than 4-GPU boxes.]

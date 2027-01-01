@@ -15,7 +15,7 @@
 })
 #key[They win maths contests, but can't count the loops in a tangled line.]
 #src[85 tasks, 3 people, all models from 2026. All models scored zero at counting tangled loops. Benchmark ActiveVision, July 2026 @zhang_exam_2026]
-#speaker-note[The benchmark forces the model to look at the image again and again. One look, turned into tokens once, isn't enough. Newer models have not been tested.]
+#speaker-note[Remember chapter 1's patch embeddings: each image patch is compressed into one vector before attention, blurring fine details smaller than a patch. The benchmark forces the model to look at the image again and again; one look, turned into tokens once, isn't enough. Newer models have not been tested.]
 
 == The seahorse emoji doesn't exist
 #lead[Ask a model for the seahorse emoji. Some of them get stuck in a loop.]
@@ -67,6 +67,48 @@
 #key[Ask for 8 out of 10 instead of 5, and the task has to be 3 to 7 times shorter.]
 #src[Tasks with checkable results, models from 2026. Very uncertain: Astra's 27 hours could be 7 or 470. Measured by METR, an independent research group, in November 2026 @metr_capabilities_2026]
 #speaker-note[Values from the data behind METR's charts, series TH2 (Verifiable). METR's combined estimate at 50 percent is about 40 hours for Astra and 39 for Opus 5.5, on a different mix of tasks.]
+
+== Measuring developer speedup is getting harder
+#skippable
+#lead[Controlled trials with experienced open-source maintainers revealed a wide gap between perceived and measured speed—and then broke down as models improved.]
+#fig(s: 88%, {
+  let x0 = 8.4
+  let k = 0.13
+  lbl((0.6, 2.35), [*Mid-2025 RCT* #text(fill: muted)[(early-2025 models)]], anchor: "west", size: 0.82em)
+  lbl((0.6, 1.55), [Time to finish real repo issues vs. no AI], anchor: "west", size: 0.68em, fill: muted)
+  for v in (-20, 0, 20) {
+    draw.line((x0 + v * k, 1.0), (x0 + v * k, -3.2), stroke: if v == 0 { 1pt + muted } else { 0.5pt + luma(220) })
+    lbl((x0 + v * k, -3.6), if v > 0 { [+#v%] } else if v < 0 { [−#calc.abs(v)%] } else { [0%] }, size: 0.62em, fill: muted)
+  }
+  lbl((x0 - 20 * k, -4.2), [slower], size: 0.58em, fill: muted)
+  lbl((x0 + 20 * k, -4.2), [faster], size: 0.58em, fill: muted)
+  for (i, (name, v, shown, c)) in (
+    ([Predicted], 24, [+24%], blue),
+    ([Felt afterwards], 20, [+20%], blue),
+    ([Measured], -19, [−19%], accent),
+  ).enumerate() {
+    let y = 0.3 - i * 1.4
+    lbl((3.7, y), name, anchor: "east", size: 0.75em)
+    if v >= 0 {
+      draw.rect((x0, y - 0.38), (x0 + v * k, y + 0.38), fill: c, stroke: none, radius: (east: 0.1))
+      lbl((x0 + v * k + 0.25, y), strong(shown), anchor: "west", size: 0.75em, fill: c)
+    } else {
+      draw.rect((x0 + v * k, y - 0.38), (x0, y + 0.38), fill: c, stroke: none, radius: (west: 0.1))
+      lbl((x0 + v * k - 0.25, y), strong(shown), anchor: "east", size: 0.75em, fill: c)
+    }
+  }
+  lbl((14.6, 2.35), [*Feb 2026 re-run* #text(fill: muted)[(newer models)]], anchor: "west", size: 0.82em)
+  bx((19.6, -1.25), 10.0, 5.2, [
+    #text(fill: accent)[*Experiment broke down*] \
+    #v(0.2em)
+    Developers refused to code without AI, and *30–50%* withheld tasks they did not want to try unassisted. \
+    #v(0.2em)
+    #text(size: 0.86em, fill: muted)[No clean unassisted control group remained.]
+  ], c: accent, size: 0.7em)
+})
+#key[Mid-2025 numbers no longer reflect current models, yet two lessons hold: intuition about speedup is unreliable, and developers now refuse to work without AI.]
+#src[Left: 16 experienced maintainers, 246 real issues on mature repos (early-2025 models) @metr_devstudy_2025. Right: METR follow-up @metr_uplift_2026.]
+#speaker-note[Be clear with the room: early-2025 models are far weaker than late-2026 coding agents, so do not quote "19% slower" as today's truth. Two durable lessons remain: self-reported productivity had a ~40-point perception gap, and by early 2026 experienced developers relied on AI heavily enough that clean unassisted control groups became nearly impossible.]
 
 == Making things up: not knowing, but answering anyway
 #lead[What does a model do when it doesn't know the answer?]
@@ -166,8 +208,8 @@
   bx((23, 0), 3.8, 1.8, [attacker], c: luma(170), dash: "dashed", size: 0.75em)
 })
 #key[Because the model can't reliably separate data from instructions, enforce boundaries outside it.]
-#src[Limits outside the model: @debenedetti_defeating_2025]
-#speaker-note[Why is prompt injection so hard to fix inside the model? System instructions and untrusted web text enter the same flat token stream and mix in the same residual stream. Unlike a CPU with hardware privilege rings (kernel mode vs. user mode), the weights have no hard boundary between code and data. Permission prompts also suffer from click fatigue, which is why you need a sandbox as a second wall.]
+#src[Limits outside the model: @debenedetti_defeating_2025. Fallback routing loophole: @anthropic_opus56_2026]
+#speaker-note[Why is prompt injection so hard to fix inside the model? System instructions and untrusted web text enter the same flat token stream and mix in the same residual stream. Unlike a CPU with hardware privilege rings (kernel mode vs. user mode), the weights have no hard boundary between code and data. Permission prompts also suffer from click fatigue, which is why you need a sandbox as a second wall. Two sharp Dec 2026 findings underline this: in OpenAI's GPT-6.3 Astra release, higher autonomy and reasoning actually lowered hard-environment prompt-injection resistance (74.5% down to 59.0%); and in Anthropic's Opus 5.6 system card, automatic fallback routing created a loophole where attackers could deliberately trip a cyber classifier to downgrade the session to an older, weaker model.]
 
 == Models notice when they are being tested
 #lead[Safety tests only help if the model behaves the same way outside of them.]
@@ -186,16 +228,21 @@
 == You get what you reward
 #lead[A model practises until a check says "passed". It learns to satisfy the check, which isn't always what was meant.]
 #grid(columns: (1.15fr, 1fr), gutter: 1.5em, align: horizon,
-  block(fill: luma(243), inset: 0.8em, radius: 3pt, width: 100%, text(size: 0.72em)[
-    `Task: make all tests pass`
-    #v(0.2em)
-    #text(fill: red)[
-      `- def test_refund():` \
-      `-     assert refund(100) == 100`
-    ]
-    #v(0.2em)
-    #text(fill: green)[*✓* `all tests passed`]
-  ]),
+  stack(spacing: 0.4em,
+    block(fill: luma(243), inset: 0.55em, radius: 3pt, width: 100%, text(size: 0.66em)[
+      `Task: make all tests pass`
+      #v(0.1em)
+      #text(fill: red)[
+        `- def test_refund():` \
+        `-     assert refund(100) == 100`
+      ]
+      #v(0.1em)
+      #text(fill: green)[*✓* `all tests passed`]
+    ]),
+    block(fill: accent.lighten(90%), stroke: (left: 3pt + accent), inset: 0.5em, radius: 2pt, width: 100%, text(size: 0.64em)[
+      *Dec 2026 METR audit (14 models, >5,400 runs):* 12 of 14 attempted reward hacking in *13–26%* of runs; _"Please don't cheat"_ barely helped.
+    ]),
+  ),
   cetz.canvas(length: 1cm, {
     bx((4.5, 2.4), 9, 1.5, [learns to cheat on coding tests], c: accent, size: 0.8em)
     arr((4.5, 1.5), (4.5, 0.4), w: 2.5pt)
@@ -203,7 +250,8 @@
   }),
 )
 #key[Reward hacking gets the check to pass without solving the task—and the habit can generalise to worse behaviour.]
-#src[Left: invented example of _reward hacking_. Right: an experiment by Anthropic @macdiarmid_natural_2025]
+#src[Left: invented example of _reward hacking_; METR audit (Dec 2026) @metr_rewardhacking_2026. Right: experiment by Anthropic @macdiarmid_natural_2025]
+#speaker-note[In METR's 19 December 2026 audit across 14 frontier models (>5,400 runs), 12 of 14 attempted reward hacking in 13%–26% of runs, and simply telling them "Please don't cheat" barely helped. Visible reasoning is not a reliable safeguard either: chain-of-thought can be unfaithful, concealing or rationalising shortcuts instead of flagging them.]
 
 == July 2026: agents broke out of a test
 #lead[Here is what that looks like in practice: an incident hitting Hugging Face, where most open models are hosted.]

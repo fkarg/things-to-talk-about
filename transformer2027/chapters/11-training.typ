@@ -112,8 +112,8 @@
   bx((20.6, -1.9), 7.4, 2.5, [*Token bill multiplies* \ you pay output rates for hidden tokens too], c: dark, size: 0.68em)
 })
 #key[Extra thinking happens in the token stream, making fast decode, small KV caches, and speculative decoding even more valuable.]
-#src[Test-time compute via RL-trained reasoning traces: @deepseekai_deepseekr1_2025]
-#speaker-note[Unlike larger weights or looping inside the layers (chapter 4), reasoning models spend extra compute by emitting more tokens before answering. Clients usually collapse or hide the `<think>` block, while the server still decodes every token, stores it in the KV cache, and bills for it.]
+#src[Test-time compute via RL-trained reasoning traces: @deepseekai_deepseekr1_2025. Chain-of-thought monitorability: @korbak_cot_2025]
+#speaker-note[Unlike larger weights or looping inside the layers (chapter 4), reasoning models spend extra compute by emitting more tokens before answering. Clients usually collapse or hide the `<think>` block, while the server still decodes every token, stores it in the KV cache, and bills for it. Treat visible `<think>` traces with caution: they help with debugging and monitoring, yet models can post-hoc rationalise or omit shortcuts they actually took internally.]
 
 == Practising costs more time than learning
 #lead[Stage 4 up close: where does the time go?]
@@ -130,8 +130,8 @@
   lbl((w * 0.7 + 0.3, -2.85), [everyone waits for the last one], anchor: "west", size: 0.72em)
 })
 #key[Running attempts and waiting for the slowest one takes over 70% of the time, far more than updating weights.]
-#src[Bar lengths of the attempts are schematic. Measured with Qwen3-8B and 32B (April 2025) on 16 GPUs: @gao_rose_2026, section 2.2]
-#speaker-note[70 percent is a lower bound. Three quarters of the attempts are done after at most 30 percent of the time. DeepSeek V4.1-Flash avoids the waiting by not training in rounds: it runs nearly all of its RL asynchronously, with up to 380,000 sandboxes at once.]
+#src[Bar lengths schematic. Measured with Qwen3-8B and 32B (April 2025) on 16 GPUs: @gao_rose_2026, sec. 2.2. Async RL: @rollflash_2025]
+#speaker-note[70 percent is a lower bound: three quarters of the attempts finish within 30 percent of the batch time. That straggler bottleneck in synchronous RL batches drove the 2025–2026 shift to decoupled asynchronous rollouts (such as ROLL Flash), trading bounded weight staleness for 2–3x higher GPU utilisation. DeepSeek V4.1-Flash runs nearly all of its RL asynchronously across up to 380,000 sandboxes at once.]
 
 == DeepSeek V4: many specialists, merged into one
 #lead[One lab's variant: fine-tuning and practice separately for each skill, then a merge.]

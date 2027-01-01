@@ -142,8 +142,8 @@
   hbars((([one stream], 2, [2%], luma(170)), ([four streams], 13.8, [14%], accent)), 13.8, 5.2, h: 1, gap: 0.6)
 })
 #key[Layer 15 retains 14% of layer 1's output instead of 2%.]
-#src[Hardly any extra compute, but more memory traffic. Right: one selected example from a Qwen research model, measured by its makers @qiu_design_2026. DeepSeek's version also mixes the streams, called manifold-constrained hyper-connections (mHC) @xie_mhc_2025. Original idea: @zhu_hyperconnections_2024]
-#speaker-note[Line width: how strongly it reads or writes, learned and schematic here. Qwen reports an average of 54.7 instead of 50.9 on nine benchmarks. In mHC the mixing is constrained so that training stays stable.]
+#src[Hardly any extra compute, but more memory traffic. Right: one selected example from a Qwen research model, measured by its makers @qiu_design_2026. DeepSeek's version also mixes the streams, called manifold-constrained hyper-connections (mHC) @xie_mhc_2025. Original idea: @zhu_hyperconnections_2024. Alternative: Attention Residuals @kimi_attnres_2026.]
+#speaker-note[Line width: how strongly it reads or writes, learned and schematic here. Qwen reports an average of 54.7 instead of 50.9 on nine benchmarks. In mHC the mixing is constrained so that training stays stable. Kimi's Attention Residuals (March 2026) un-crowd the stream another way: rather than widening it into four streams, each layer attends selectively over earlier layer outputs.]
 
 == DeepSeek V4.1: the prompt only needs half the layers
 #lead(n: 4)[*Whole layers.* Normally every token passes through every layer, but most prompt tokens don't need the full stack.]

@@ -63,6 +63,64 @@
 #src[Sizes of Qwen4-35B]
 #speaker-note[The rows are learned during training. Tokens used in similar ways end up with similar rows.]
 
+== Images become tokens too: patches
+#skippable
+#lead[Multimodal models reuse the same transformer: slice an image into small square patches and project each one into a vector the same width as a text token.]
+#fig(s: 90%, {
+  // Left: 4x4 stylized image grid with patch boundaries
+  let patch-cols = (
+    blue.lighten(45%), blue.lighten(45%), blue.lighten(45%), accent.lighten(15%),
+    blue.lighten(60%), blue.lighten(60%), blue.lighten(60%), blue.lighten(45%),
+    green.lighten(35%), green.lighten(20%), green.lighten(35%), green.lighten(45%),
+    green.lighten(10%), green.lighten(10%), green.lighten(20%), green.lighten(15%),
+  )
+  let ps = 0.9
+  for i in range(16) {
+    let col = calc.rem(i, 4)
+    let row = calc.quo(i, 4)
+    let x = col * ps
+    let y = 1.8 - row * ps
+    draw.rect((x, y), (x + ps, y - ps), fill: patch-cols.at(i), stroke: 1.2pt + white)
+  }
+  draw.rect((0, 1.8), (3.6, -1.8), fill: none, stroke: 1.2pt + dark)
+  lbl((1.8, 2.35), [image (4 × 4 patches)], size: 0.72em)
+  lbl((1.8, -2.3), [16 patches], size: 0.65em, fill: muted)
+
+  // Patch encoder
+  arr((3.9, 0), (5.3, 0))
+  bx((7.3, 0), 3.6, 1.8, [*patch* \ *encoder*], c: accent, size: 0.78em)
+  arr((9.3, 0), (10.7, 0))
+
+  // Right: unified token stream (image patch vectors + text token vectors)
+  let vec(x, c) = {
+    for j in range(5) {
+      draw.rect((x - 0.28, -0.15 - j * 0.34), (x + 0.28, -0.43 - j * 0.34), fill: c.lighten(15% * calc.rem(j, 3)), stroke: none)
+    }
+  }
+  let items = (
+    (11.8, 1.55, raw("[img]"), blue),
+    (13.6, 1.55, raw("[img]"), accent),
+    (16.5, 1.55, raw("[img]"), green),
+    (18.55, 1.85, raw("What"), dark),
+    (20.45, 1.35, raw("is"), dark),
+    (22.35, 1.85, raw("this?"), dark),
+  )
+  for (x, w, t, c) in items {
+    bx((x, 1.0), w, 0.95, t, c: c, size: 0.68em)
+    arr((x, 0.45), (x, -0.05), w: 1.1pt, c: muted)
+    vec(x, if c == dark { violet } else { c })
+  }
+  lbl((15.05, 1.0), [...], size: 0.85em, fill: muted)
+  lbl((15.05, -0.95), [...], size: 0.85em, fill: muted)
+  lbl((14.15, 1.9), [image patch tokens], size: 0.65em, fill: blue)
+  lbl((20.45, 1.9), [text tokens], size: 0.65em, fill: muted)
+  draw.line((11.0, -2.05), (23.3, -2.05), stroke: 1.2pt + muted)
+  lbl((17.15, -2.5), [one shared stream of 2,048-number vectors #sym.arrow.r transformer], size: 0.7em)
+})
+#key[A single screenshot can turn into hundreds or thousands of tokens—and fine details smaller than a patch get blurred together.]
+#src[Schematic. Patch embeddings: @dosovitskiy_vit_2020. Sets up why screenshots eat context and why fine visual counting is hard (chapter 14).]
+#speaker-note[A 1080p screenshot can easily cost 1,000 to 2,000+ input tokens once sliced into patches. Because each patch is compressed into a single vector before entering the transformer, tiny details—such as counting overlapping lines or reading very small text—get blurred together, which we revisit in chapter 14.]
+
 == Output: one probability for every possible token
 #fig({
   lbl((3.6, 1.9), [The name of that country is the ...], size: 0.85em)

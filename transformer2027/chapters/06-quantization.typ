@@ -100,24 +100,24 @@
 == NVFP4: the range of 8 bits, for 4.5 bits per weight
 #skippable
 #lead[How close does 4-bit storage with shared scales get to 8-bit floating point (FP8)? Range and precision behave very differently.]
-#fig(s: 94%, {
-  let cx = (7.2, 12.6)
-  lbl((cx.at(0), 1.75), [*bits per weight*], size: 0.72em)
-  lbl((cx.at(1), 2), [*range*], size: 0.72em); lbl((cx.at(1), 1.4), [largest ÷ smallest value], size: 0.6em, fill: muted)
-  lbl((16.2, 2), [*precision*], anchor: "west", size: 0.72em); lbl((16.2, 1.4), [typical rounding error, real weights], anchor: "west", size: 0.6em, fill: muted)
+#fig(s: 92%, {
+  let cx = (7.0, 12.2)
+  lbl((cx.at(0), 1.85), [*bits per weight*], size: 0.72em)
+  lbl((cx.at(1), 2.1), [*range*], size: 0.72em); lbl((cx.at(1), 1.3), [across groups \ (12 within a group)], size: 0.58em, fill: muted)
+  lbl((16.2, 2.1), [*precision*], anchor: "west", size: 0.72em); lbl((16.2, 1.45), [typical rounding error, real weights], anchor: "west", size: 0.6em, fill: muted)
   for (i, (n, sub, b, r, e, c)) in (
     ([FP8], [], [8], [230,000], 2.65, blue),
     ([NVFP4], [16 weights share a scale], [4.5], [2,800,000], 8.6, accent),
-    ([MXFP4], [32 weights share a scale], [4.25], [practically unlimited], 11.2, accent.lighten(35%)),
+    ([MXFP4], [32 weights share a scale], [4.25], [$approx 10^(77)$], 11.2, accent.lighten(35%)),
     ([FP4], [a whole row shares a scale], [4], [12], 11.6, luma(165)),
   ).enumerate() {
     let y = -i * 1.5
     lbl((4.6, y + (if sub == [] { 0 } else { 0.25 })), strong(n), anchor: "east", size: 0.85em); lbl((4.6, y - 0.4), sub, anchor: "east", size: 0.6em, fill: muted)
-    lbl((cx.at(0), y), b, size: 0.85em); lbl((cx.at(1), y), r, size: if i == 2 { 0.7em } else { 0.85em })
+    lbl((cx.at(0), y), b, size: 0.85em); lbl((cx.at(1), y), r, size: 0.85em)
     draw.rect((16.2, y - 0.42), (16.2 + e * 0.6, y + 0.42), fill: c, stroke: none); lbl((16.2 + e * 0.6 + 0.25, y), [*#calc.round(e, digits: 1)%*], anchor: "west", size: 0.75em)
   }
 })
-#key[Shared scales recover FP8's dynamic range, while rounding error stays higher than in 8 bits.]
+#key[Shared scales restore the range across groups, while each group of 16 or 32 weights still spans only 12x.]
 #src[Range of NVFP4: across groups. Within one group it stays at 12. Precision: own measurement on 12 expert matrices of Nemotron 3.5 Super (October 2026), as published in 16 bits @nvidia_nemotron35_2026. Formats: @nvidia_pretraining_2025 @rouhani_microscaling_2023]
 #speaker-note[Range: FP8 (E4M3) runs from 2^-9 to 448. NVFP4 pairs each block of 16 FP4 weights with an FP8 E4M3 scale (smallest value 0.5 times smallest scale 2^-9, up to 6 times 448) plus one FP32 scale for the whole tensor. MXFP4 pairs each block of 32 FP4 weights with an E8M0 power-of-two scale from 2^-127 to 2^127. Error: root mean square of the rounding error relative to the weights, measured over 64 rows per matrix using the best scale per group (FP8 with one scale per row). In downstream quality, NVFP4 often comes close to FP8; the next slides show how.]
 
