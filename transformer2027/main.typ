@@ -27,8 +27,9 @@
 #include "chapters/13-recap.typ"
 
 #include "chapters/14-research.typ"
-#include "chapters/15-limitations.typ"
-#include "chapters/16-access.typ"
+#include "chapters/15-safety-interp.typ"
+#include "chapters/16-limitations.typ"
+#include "chapters/17-access.typ"
 
 #focus-slide[What are your questions?]
 

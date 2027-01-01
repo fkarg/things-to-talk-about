@@ -2,7 +2,7 @@
 
 = Active research: diffusion, test-time training, and JEPA
 #act("Act IV · Frontier, failures, and politics")
-#sofar[That closes the core loop: every model so far writes one token after another with fixed weights.][Does it have to stay that way? And what goes on inside?]
+#sofar[That closes the core loop: every model so far writes one token after another with fixed weights.][Does generation have to stay autoregressive with fixed weights?]
 
 == Making images: remove a little noise at a time
 #lead[Many image generators start from pure noise instead of writing token by token.]
@@ -106,20 +106,3 @@
 #key[Proven on video and robots; early LLM experiments pair it with next-token prediction, though not yet at frontier scale.]
 #src[Schematic. Video and robots: @assran_vjepa_2025, @maes_leworldmodel_2026. Early LLM work: @huang_llmjepa_2025, @huang_stp_2026]
 #speaker-note[Predicting every pixel wastes effort on things nobody can predict, such as single leaves. V-JEPA 2 watched over a million hours of video, then needed less than 62 hours of robot recordings to pick up and place objects in two labs it had never seen. For language models, LLM-JEPA (2025) and Semantic Tube Prediction (2026) add a JEPA regulariser alongside next-token prediction and report large data-efficiency gains at research scale, though no frontier base model ships with it yet.]
-
-== Looking inside: the model plans its rhyme
-#lead[Even a standard token-by-token model can plan ahead. Here is its internal state as it starts the second line of a poem:]
-#fig({
-  lbl((0, 3.2), [He saw a carrot and had to *grab it*,], anchor: "west", size: 1em)
-  lbl((12.6, 3.2), [#sym.arrow.l here, "rabbit" is already in its state], anchor: "west", size: 0.65em, fill: muted)
-  let row(y, title, ws, last, c) = {
-    lbl((0, y + 1.05), title, anchor: "west", size: 0.75em)
-    for (i, w) in ws.enumerate() { bx((1.2 + i * 2.75, y), 2.6, 1.1, w, c: luma(150), size: 0.75em) }
-    bx((1.2 + ws.len() * 2.75 + 0.3, y), 3.1, 1.1, strong(last), c: c, solid: true, size: 0.85em)
-  }
-  row(0.6, [*left alone*], ([His], [hunger], [was], [like], [a], [starving]), [rabbit], blue)
-  row(-2.4, ["rabbit" changed to "mouse" in its internal state: *works in about half the tries*], ([His], [hunger], [was], [like], [a], [ferocious]), [mouse], accent)
-})
-#key[The model picks the rhyme before writing the line, and editing that internal plan steers the words that follow.]
-#src[Claude Opus 4.6 (February 2026). The edit also swapped related words. Anthropic studying its own model, May 2026 @anthropic_nla_2026]
-#speaker-note[The method translates an internal state into a short text, and a changed text back into a state. The descriptions are noisy and contain made-up details. The effect was first shown in 2025 on Claude 3.5 Haiku.]

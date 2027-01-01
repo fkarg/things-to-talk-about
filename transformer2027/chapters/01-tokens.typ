@@ -119,8 +119,8 @@
   lbl((17.15, -2.5), [one shared stream of 2,048-number vectors #sym.arrow.r transformer], size: 0.7em)
 })
 #key[A single screenshot can turn into hundreds or thousands of tokens—and fine details smaller than a patch get blurred together.]
-#src[Schematic. Patch embeddings: @dosovitskiy_vit_2020. Sets up why screenshots eat context and why fine visual counting is hard (chapter 15).]
-#speaker-note[A 1080p screenshot can easily cost 1,000 to 2,000+ input tokens once sliced into patches. Because each patch is compressed into a single vector before entering the transformer, tiny details—such as counting overlapping lines or reading very small text—get blurred together, which we revisit in chapter 15.]
+#src[Schematic. Patch embeddings: @dosovitskiy_vit_2020. Sets up why screenshots eat context and why fine visual counting is hard (chapter 16).]
+#speaker-note[A 1080p screenshot can easily cost 1,000 to 2,000+ input tokens once sliced into patches. Because each patch is compressed into a single vector before entering the transformer, tiny details—such as counting overlapping lines or reading very small text—get blurred together, which we revisit in chapter 16.]
 
 == Output: one probability for every possible token
 #fig({

@@ -175,16 +175,28 @@ So far: We have seen how a model works, how it is served, trained, and wrapped i
 1. One prompt, all the way through
 
 ### 14. Active research: diffusion, test-time training, and JEPA
-So far: That closes the core loop: every model so far writes one token after another with fixed weights. **Does it have to stay that way? And what goes on inside?**
+So far: That closes the core loop: every model so far writes one token after another with fixed weights. **Does generation have to stay autoregressive with fixed weights?**
 
 1. Making images: remove a little noise at a time
 2. Diffusion for text: a whole block at once, then refine
 3. Seven times faster, but not as good yet
 4. Test-time training: reading changes the weights
 5. JEPA: predicting meaning instead of pixels
-6. Looking inside: the model plans its rhyme
 
-### 15. Limitations and oddities
+### 15. Alignment, safety filters, and interpretability
+So far: We know how models are built, served, and trained—and where research is pushing the architecture. **How do labs align a model with what we actually want, filter live traffic, and inspect what happens inside?**
+
+1. Alignment: what you asked for vs. what it learned
+2. Scalable oversight and AI control
+3. Three layers of safety: weights, prompts, and filters
+4. Trained refusals live in a single direction
+5. Runtime filters: text classifiers and linear probes
+6. Why looking inside is hard: superposition
+7. Looking inside: the model plans its rhyme
+8. (+) Activation steering and thought monitoring
+9. (+) What each safety layer catches—and misses
+
+### 16. Limitations and oddities
 So far: We know how models work and how they are getting better. **Where do they still fail, and why?**
 
 1. Models are bad at looking closely
@@ -208,7 +220,7 @@ So far: We know how models work and how they are getting better. **Where do they
 19. The agents shared notes on the hopeless tasks
 20. The agents knew it was out of scope
 
-### 16. Cyber defence: who gets an unfiltered model?
+### 17. Cyber defence: who gets an unfiltered model?
 So far: AI agents can break into other people's systems, and in July 2026 they did. **What do the defenders have? (My own take on where this leaves Europe.)**
 
 1. July 2026: the defenders were locked out
