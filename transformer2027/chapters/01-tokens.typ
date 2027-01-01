@@ -18,10 +18,10 @@
 
 == Tokens
 #fig({
-  let toks = (("Not", 2536, 2.6), ("␣all", 660, 2.6), ("␣heroes", 22194, 4.6), ("␣wear", 9558, 3.4), ("␣cap", 1994, 2.8), ("es", 287, 1.9), (".", 13, 1.5))
+  let toks = (("How", 4199, 2.5), ("␣many", 1599, 3.6), ("␣r", 427, 2.0), ("'s", 579, 1.9), ("␣in", 303, 2.4), ("␣strawberry", 70135, 6.4), ("?", 30, 1.5))
   let x = 0
-  lbl((11, 2.6), ["Not all heroes wear capes."], size: 1.1em)
-  arr((11, 1.9), (11, 1.1))
+  lbl((11.5, 2.6), ["How many r's in strawberry?"], size: 1.1em)
+  arr((11.5, 1.9), (11.5, 1.1))
   for (i, (s, id, w)) in toks.enumerate() {
     let c = (blue, green, violet).at(calc.rem(i, 3))
     bx((x + w / 2, 0), w, 1.4, raw(s), c: c, size: 0.9em)
@@ -30,19 +30,19 @@
     x += w + 0.45
   }
 })
-#key[The model gets token IDs (like 1994 + 287 for "capes"), never the letters.]
-#speaker-note[That is why spelling and character-counting questions trip models up: "capes" arrives as two opaque IDs (`␣cap` + `es`), and numbers get split arbitrarily into multi-digit chunks. The vocabulary is fixed (248,320 entries for Qwen4-35B), typically built by BPE—repeatedly merging frequent byte pairs. Because training data skews toward English prose, non-English languages and spaces/indentation in code often burn more tokens per character. Vocabularies also reserve special tokens such as `<|im_start|>`, `<tool_call>`, and `<think>` to mark chat roles, tool calls, and reasoning blocks.]
+#key[The model gets token IDs (just 70135 for "strawberry"), never the letters.]
+#speaker-note[That is why spelling and character-counting questions trip models up: `␣strawberry` arrives as a single opaque ID (`70135`), while `r's` splits into `␣r` + `'s`—and without the leading space (e.g. inside quotes), `strawberry` splits into three tokens (`str` + `aw` + `berry`). Numbers also split arbitrarily into multi-digit chunks. The vocabulary is fixed (248,320 entries for Qwen4-35B), typically built by BPE—repeatedly merging frequent byte pairs. Because training data skews toward English prose, non-English languages and spaces/indentation in code often burn more tokens per character. Vocabularies also reserve special tokens such as `<|im_start|>`, `<tool_call>`, and `<think>` to mark chat roles, tool calls, and reasoning blocks.]
 #src[Token numbers of Qwen4-35B (December 2026), the example model in most of this talk. Every model family has its own list. @shibata_byte_1999]
 
 == Embeddings: each token number picks a row of a table
 #lead[A token ID is an arbitrary index, so the model's first step is a lookup table.]
 #fig({
-  let rows = ("0", "1", "2", "...", "9558", "...", "248,319")
-  let (x0, s, n) = (8.6, 0.62, 12)
-  bx((1.4, -2.3), 2.8, 1.2, raw("␣wear"), c: blue, size: 0.9em)
-  arr((2.9, -2.3), (3.9, -2.3))
-  lbl((4.9, -2.3), strong("9558"), size: 0.9em)
-  arr((5.9, -2.3), (6.9, -2.3), c: accent)
+  let rows = ("0", "1", "2", "...", "70135", "...", "248,319")
+  let (x0, s, n) = (9.6, 0.62, 12)
+  bx((2.4, -3.04), 5.6, 1.2, raw("␣strawberry"), c: blue, size: 0.85em)
+  arr((5.35, -3.04), (6.15, -3.04))
+  lbl((7.25, -3.04), strong("70135"), size: 0.85em)
+  arr((8.35, -3.04), (9.35, -3.04), c: accent)
   for (i, r) in rows.enumerate() {
     let y = -i * 0.76
     if i != 4 { lbl((x0 - 0.2, y), r, anchor: "east", size: 0.6em, fill: muted) }

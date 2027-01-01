@@ -31,7 +31,7 @@
 })
 #key[It can mean something that it has no token for.]
 #src[Seen in GPT-5 (August 2025) and Claude Sonnet 4.5 (September 2025) @vogel_seahorse_2025. Try it on today's models.]
-#speaker-note[Remember chapter 1, where "capes" became `cap` + `es`? Models operate in token space, not over characters or a neat 1:1 list of concepts. Unicode has no seahorse emoji, so the model's internal representation has no matching token to emit—it picks the closest substitute, sees the mistake on the next pass, and retries.]
+#speaker-note[Remember chapter 1, where `␣strawberry` arrived as a single integer `70135`? Models operate in token space, not over characters or a neat 1:1 list of concepts. Unicode has no seahorse emoji, so the model's internal representation has no matching token to emit—it picks the closest substitute, sees the mistake on the next pass, and retries.]
 
 == Finding a passage is easier than following links
 #lead[Models can take in a million tokens. How well do they use them?]
