@@ -190,7 +190,7 @@ So far: We know how models are built, served, and trained—and where research i
 2. Scalable oversight and AI control
 3. Three layers of safety: weights, prompts, and filters
 4. Trained refusals live in a single direction
-5. Runtime filters: text classifiers and linear probes
+5. Runtime filters: a cascaded guardrail pipeline
 6. Why looking inside is hard: superposition
 7. Looking inside: the model plans its rhyme
 8. (+) Activation steering and thought monitoring

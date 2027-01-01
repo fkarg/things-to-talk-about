@@ -112,38 +112,26 @@
 #src[Schematic. Refusal direction and ablation ("abliteration"): @arditi_refusal_2024. Sets up chapter 17 on sovereign defensive models.]
 #speaker-note[A few dozen contrasting harmful and harmless prompt pairs are enough to extract the mean difference direction in residual activations. Projecting out that single direction from the weight matrices strips refusals without retraining, leaving general capabilities mostly intact.]
 
-== Runtime filters: text classifiers and linear probes
-#lead[Hosted APIs wrap live traffic in two kinds of monitor, trading accuracy against compute cost.]
-#fig({
-  // Row 1: Text classifier
-  lbl((0, 2.25), [*Text classifier*], anchor: "west", size: 0.8em)
-  lbl((0, 1.65), [Constitutional Classifier], anchor: "west", size: 0.62em, fill: muted)
-  bx((7.3, 1.95), 4.0, 1.4, [prompt + output \ token stream], c: luma(150), size: 0.62em)
-  arr((9.4, 1.95), (10.3, 1.95), c: blue)
-  bx((12.9, 1.95), 5.0, 1.4, [*smaller LLM* \ reads & scores text], c: blue, solid: true, size: 0.66em)
-  arr((15.5, 1.95), (16.5, 1.95), c: accent)
-  bx((18.1, 1.95), 3.0, 1.4, [allow / block], c: accent, size: 0.66em)
-  lbl((20.0, 2.25), [high accuracy], anchor: "west", size: 0.68em, fill: green)
-  lbl((20.0, 1.65), [extra tokens & latency], anchor: "west", size: 0.66em, fill: muted)
+== Runtime filters: a cascaded guardrail pipeline
+#lead[Hosted APIs don't rely on one filter—they run a cascade from cheap lookups to heavy judges, just like search.]
+#fig(s: 88%, {
+  let row(y, name, sub, mid, right1, right2, c, solid: true) = {
+    lbl((0, y + 0.28), strong(name), anchor: "west", size: 0.72em)
+    lbl((0, y - 0.32), sub, anchor: "west", size: 0.56em, fill: muted)
+    bx((12.8, y), 10.4, 1.48, mid, c: c, solid: solid, size: 0.6em)
+    arr((18.15, y), (19.05, y), c: c)
+    lbl((19.3, y + 0.28), right1, anchor: "west", size: 0.64em, fill: c)
+    lbl((19.3, y - 0.32), right2, anchor: "west", size: 0.56em, fill: muted)
+  }
+  row(2.55, [1. Rules & semantic match], [regex, hashes, embeddings], [*Blocklists & vector DB:* match known \ jailbreaks, prompt injections, PII / secrets], [\~1 ms], [catches known attacks], dark, solid: false)
+  row(0.75, [2. Small models & probes], [encoders + linear probes], [*Fast classifiers & mid-pass probes:* score \ hidden states + obfuscated inputs], [μs -- few ms], [catches novel phrasing], green, solid: true)
+  row(-1.05, [3. Streaming LLM judge], [Constitutional Classifiers], [*Dedicated judge LLM:* reads prompt + \ output stream on flagged / risky traffic], [extra tokens], [high recall, higher cost], blue, solid: true)
 
-  draw.line((0, 0.55), (25, 0.55), stroke: 0.7pt + luma(210))
-
-  // Row 2: Linear activation probe
-  lbl((0, -0.55), [*Activation probe*], anchor: "west", size: 0.8em)
-  lbl((0, -1.15), [linear classifier], anchor: "west", size: 0.62em, fill: muted)
-  bx((7.3, -0.85), 4.0, 1.4, [big model's \ hidden states], c: violet, size: 0.64em)
-  arr((9.4, -0.85), (10.3, -0.85), c: green)
-  bx((12.9, -0.85), 5.0, 1.4, [*tiny dot product* \ mid-forward pass], c: green, solid: true, size: 0.66em)
-  arr((15.5, -0.85), (16.5, -0.85), c: accent)
-  bx((18.1, -0.85), 3.0, 1.4, [flag / route], c: accent, size: 0.66em)
-  lbl((20.0, -0.55), [microseconds], anchor: "west", size: 0.68em, fill: green)
-  lbl((20.0, -1.15), [near-zero cost], anchor: "west", size: 0.66em, fill: muted)
-
-  // Bottom tradeoff note
-  bx((12.5, -2.95), 25.0, 1.5, [*Practical tradeoff:* strict filters trigger false refusals on legitimate security defenders (chapter 17), \ and classifier-triggered fallback routing can be gamed.], c: accent, size: 0.66em)
+  bx((12.5, -3.0), 25.0, 1.65, [*Practical tradeoff:* strict filters trigger false refusals on legitimate security defenders (chapter 17), \ and classifier-triggered fallback routing can be gamed to downgrade a session.], c: accent, size: 0.62em)
 })
-#key[Text classifiers inspect the words at extra latency; linear probes read hidden states mid-pass for almost nothing.]
+#key[Like search, guardrails run cheap checks first and escalate suspicious traffic—at the cost of latency and false positives.]
 #src[Schematic. Constitutional Classifiers: @sharma_constitutional_2025; inline cyber probes and fallback routing: @anthropic_opus56_2026.]
+#speaker-note[Real production safety stacks (such as OpenAI Moderation, Anthropic Constitutional Classifiers + inline probes, Azure Prompt Shields, Bedrock Guardrails, and Lakera) layer multiple cheap filters before spending LLM-judge tokens. Embedding similarity against a continuously updated library of known jailbreak and prompt-injection templates stops copy-pasted attacks in about a millisecond; small encoder classifiers (DeBERTa/Prompt Guard) and linear activation probes catch obfuscated or novel phrasing; and streaming LLM judges inspect borderline or high-risk domains like cyber and bio. Tool-call guards also inspect outgoing arguments before the harness executes them.]
 
 == Why looking inside is hard: superposition
 #lead[Simple probes catch broad signals like refusal, but inspecting everything a model represents hits a packing problem.]
@@ -249,21 +237,21 @@
 == What each safety layer catches—and misses
 #skippable
 #lead[How the four layers of practical agent safety compare.]
-#fig(s: 94%, {
+#fig(s: 88%, {
   let rows = (
     ([*Safety training*], [(weights)], [Always on, zero extra latency, broad default refusal], [Jailbreaks, prompt injection, and open-weight abliteration], blue, false),
     ([*Runtime filters*], [(& probes)], [Updatable without retraining; linear probes run in microseconds], [False refusals for defenders; adaptive bypasses and routing tricks], blue, false),
     ([*Interpretability*], [(& CoT monitors)], [Surfaces hidden plans, eval awareness, and reward hacking], [Noisy and incomplete; penalising `<think>` hides thoughts], green, false),
     ([*Sandboxing*], [(& permissions)], [Hard OS/network boundary—holds even if the model is fooled], [Limits blast radius only; cannot judge intent inside allowed tools], green, true),
   )
-  lbl((11.4, 1.8), [*Strength*], size: 0.82em)
-  lbl((20.6, 1.8), [*Weak spot*], size: 0.82em)
+  lbl((11.4, 2.0), [*Strength*], size: 0.82em)
+  lbl((20.6, 2.0), [*Weak spot*], size: 0.82em)
   for (i, (name, sub, good, bad, gc, solid)) in rows.enumerate() {
-    let y = 0.6 - i * 1.55
-    lbl((6.6, y + 0.25), name, anchor: "east", size: 0.78em)
+    let y = 0.65 - i * 1.78
+    lbl((6.6, y + 0.28), name, anchor: "east", size: 0.78em)
     lbl((6.6, y - 0.35), sub, anchor: "east", size: 0.62em, fill: muted)
-    bx((11.4, y), 8.8, 1.32, good, c: gc, solid: solid, size: 0.66em)
-    bx((20.6, y), 8.8, 1.32, bad, c: accent, size: 0.66em)
+    bx((11.4, y), 8.8, 1.56, good, c: gc, solid: solid, size: 0.62em)
+    bx((20.6, y), 8.8, 1.56, bad, c: accent, size: 0.62em)
   }
 })
 #key[No single layer is watertight—practical agent safety relies on defence in depth, especially hard boundaries outside the model.]
