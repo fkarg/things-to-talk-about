@@ -3,7 +3,7 @@ TYPST_FLAGS = --root .. --font-path fonts --ignore-system-fonts
 .PHONY: all watch
 all: main.pdf main.pdfpc
 
-main.pdf: main.typ theme.typ chapters/*.typ img/* ../references.bib sources.bib
+main.pdf: main.typ theme.typ chapters/*.typ img/* sources.bib
 	typst compile $(TYPST_FLAGS) $< $@
 
 # speaker notes for pdfpc

@@ -1,4 +1,4 @@
-// Build with `make` (needs ../references.bib, see ../export_zotero.py).
+// Build with `make`.
 #import "theme.typ": *
 
 #show: apply-theme.with(
@@ -31,6 +31,4 @@
 
 == Sources <touying:unoutlined>
 #set text(size: 8.5pt)
-// IEEE style drops the date of @misc entries, which is what Zotero makes of arXiv papers.
-#let zotero = bytes(read("../references.bib").replace("@misc{", "@report{"))
-#columns(2, bibliography((zotero, "sources.bib"), title: none, style: "ieee"))
+#columns(2, bibliography("sources.bib", title: none, style: "ieee"))
