@@ -45,8 +45,8 @@
   stairs(((1.336, 0.299), (1.426, 0.0129), (1.93, 0.00882), (2.248, 0.00217), (2.428, 0.00121), (2.587, 0.000412)), accent)
   stairs(((1.93, 0.0971), (2.018, 0.0453), (2.248, 0.0277), (2.338, 0.0103), (2.428, 0.00603)), violet)
   let n(x, y, s, a) = lbl((sx(x), sy(y)), s, anchor: a, size: 0.6em)
-  n(0.2, 0.075, [Claude 3 Opus (Mar 2024)], "west"); n(0.64, 0.0005, [WizardLM-2 (Apr)], "east"); n(0.89, 0.00027, [Gemini 1.5 Flash (May 2024)], "west")
-  n(1.3, 0.3, [o3 (Apr 2025)], "east"); n(1.47, 0.0052, [Gemini 2.5 Pro (Jun 2025)], "west"); n(2.2, 0.0014, [Qwen3.5-Flash (Feb 2026)], "east"); n(2.55, 0.0002, [GPT-5.6 Luna (Jul 2026)], "east")
+  n(0.2, 0.075, [Claude 3 Opus (Mar 2024)], "west"); n(0.64, 0.0005, [WizardLM-2 (Apr)], "east"); n(0.87, 0.00033, [Gemini 1.5 Flash (May 2024)], "west")
+  n(1.3, 0.3, [o3 (Apr 2025)], "east"); n(1.47, 0.0052, [Gemini 2.5 Pro (Jun 2025)], "west"); n(2.2, 0.0014, [Qwen3.5-Flash (Feb 2026)], "east"); n(2.55, 0.00017, [GPT-5.6 Luna (Jul 2026)], "east")
   n(1.97, 0.14, [Gemini 3 Pro (Nov 2025)], "west")
   lbl((w + 0.3, sy(0.00603)), [*88% right*], anchor: "west", size: 0.75em)
   lbl((w + 0.3, sy(0.0006)), [*81% right*], anchor: "west", size: 0.75em)
@@ -69,11 +69,11 @@
   for (x, y, t) in ((0, 100, [*\$100*]), (3, 37.5, [*\$37*]), (6, 16.8, [*\$17*]), (12, 4.7, [*\$4.70*]), (24, 0.75, [*75 cents*])) { lbl((sx(x) + 0.35, sy(y) + 0.3), t, anchor: "west", size: 0.8em) }
 })
 #key[If something is only just affordable, wait a few months.]
-#src[Not the same average as the 3 cents before: this one follows a score from the day it is first reached. Five benchmarks: rates fitted by Epoch AI @epoch_plunging_2026, added up over time by me. Prices, not costs: competition and margins are in there.]
-#speaker-note[The drop is fastest at the start: about 75x a year when brand new, 9x after one year, under 5x after two.]
+#src[Not the same average as the 3 cents before: this one follows a score from the day it is first reached. Five benchmarks: rates fitted by Epoch AI @epoch_plunging_2026, added up over time by me. Based on API prices, which reflect competition, margins and subsidies alongside compute cost.]
+#speaker-note[The drop is fastest at the start: about 75x a year when a score is brand new, 9x after one year, under 5x after two. Keep in mind these are retail API prices rather than raw serving costs—price wars, shrinking margins, and loss-leading subsidies can push prices down faster than hardware and model efficiency alone.]
 
 == The best score does not get steadily cheaper
-#lead[So known abilities get cheap quickly. What about the best score there is?]
+#lead[Holding the bar fixed, prices fall fast. What happens if you always want the highest score?]
 #fig({
   let (w, h) = (17, 6.6)
   let sx = scale-fn((0.9, 2.65), w)
@@ -92,5 +92,6 @@
   lbl((1, sy(50)), [#text(fill: accent)[●] *best model so far,* and its score], anchor: "west", size: 0.75em)
   lbl((1, sy(0.012)), [#text(fill: blue)[●] *cheapest model solving a third* \ (what the best managed in April 2025)], anchor: "west", size: 0.75em)
 })
-#key[Solving a third got 300x cheaper. The best score has no such trend.]
+#key[Reaching a fixed bar got 300x cheaper, while the frontier price keeps jumping up and down.]
 #src[FrontierMath tiers 1--3, a test with very hard maths problems. Shown on the day prices were recorded. Released: o4-mini April 2025, GPT-5 mini August, GPT-5 Pro October, Claude Opus 4.6 February 2026, GPT-5.4 Pro March, GPT-5.6 Sol July. Calculated from Epoch AI's data @roodman_inferencecost_2026]
+#speaker-note[Deflation only applies when you hold the target capability constant. Every time a lab pushes the frontier higher—often by spending far more inference-time compute on reasoning—the price of the best available answer can jump tenfold before eventually falling back down.]

@@ -4,7 +4,7 @@
 #sofar[The model gets token numbers and returns a probability for every possible next token.][What happens in between?]
 
 == The original Transformer Architecture, 2017
-#lead[This is where the design comes from. The following slides explain its main parts.]
+#lead[Modern LLMs inherit their core layout from the decoder half of this 2017 architecture.]
 #fig({
   let h = 10.6
   let w = h * 1060 / 1140
@@ -50,12 +50,12 @@
   arr((4, -3), (1.0, -1.35), c: violet); lbl((4.6, -3.5), [keep the numbers in range])
   arr((7, 3), (4.7, 0.75), c: accent); lbl((7.4, 3.5), [average the values with these weights])
 })
-#key[Q, K, V: queries, keys and values of all tokens, as tables.]
+#key[Q, K, V pack the queries, keys, and values of all tokens into matrices.]
 #src[@vaswani_attention_2017]
-#speaker-note[d_k is the length of a query or key vector of one head.]
+#speaker-note[d_k is the length of a query or key vector of one head. Dividing by sqrt(d_k) keeps dot products from growing with vector size and saturating softmax.]
 
 == Many heads: several lookups at the same time
-#lead[One lookup answers one question. A layer needs many, so it runs many at once.]
+#lead[A layer runs several attention lookups in parallel, each tracking a different relationship.]
 #fig({
   let words = ("The", "cat", "sat", "because", "it")
   let head(y, name, ws, c) = {
@@ -76,7 +76,7 @@
 #src[Invented weights. Nobody assigns these roles, they emerge in training. Qwen4-35B (December 2026) has 16 heads per layer. @vaswani_attention_2017]
 
 == RoPE: position becomes rotation
-#lead[Attention on its own doesn't know the word order. RoPE (rotary position embedding) adds it, by turning queries and keys.]
+#lead[Attention on its own ignores word order. RoPE (rotary position embedding) encodes position by rotating queries and keys.]
 #fig({
   let words = ("The", "cat", "sat", "because", "it")
   let cs = (blue, green, violet)
@@ -111,7 +111,7 @@
 })
 #key[Each pair of numbers is turned by position × its own angle.]
 #src[Redrawn after figure 1 of @su_roformer_2022. Left: a query or key, cut into pairs. Right: the angle each pair is turned by.]
-#speaker-note[Every pair j has a fixed angle theta_j. The first pairs turn fast and tell neighbours apart, the last ones turn very slowly and cover long distances. Attention itself has no notion of order: without positions, a sentence would be a bag of words. The rotation happens in every attention layer of most models, to queries and keys, not to values. Qwen4 only turns a quarter of each head: 64 of 256 numbers, so 32 pairs.]
+#speaker-note[Every pair j has a fixed angle theta_j. The first pairs turn fast and tell neighbours apart, while the last ones turn very slowly and cover long distances. Attention itself has no notion of order: without positions, a sentence would be a bag of words. The rotation happens in every attention layer of most models, applied to queries and keys only (leaving values untouched). Qwen4 rotates only a quarter of each head: 64 of 256 numbers, or 32 pairs.]
 
 == Why rotate? Only the distance counts
 #fig({
@@ -133,12 +133,12 @@
   draw.rect((24.2, 1.7), (24.65, 1.3), fill: blue, stroke: none); draw.rect((24.2, 3.2), (24.65, 2.8), fill: accent, stroke: none)
   arr((9.4, 0), (14.6, 0), w: 2.5pt); lbl((12, 0.6), [both turn further], size: 0.7em); lbl((12, -0.6), [same angle between them], size: 0.7em)
 })
-#key[Attention compares the two arrows. So it sees "3 tokens apart", not "position 105".]
+#key[Because both vectors rotate together, their dot product depends only on relative distance ("3 tokens apart").]
 #src[One pair of numbers, drawn as if both arrows started out identical. @su_roformer_2022]
-#speaker-note[In formulas: turning the query by m theta and the key by n theta leaves only (m - n) theta in their dot product.]
+#speaker-note[In formulas: turning the query by m theta and the key by n theta leaves only (m - n) theta in their dot product. Long-context extension methods like YaRN and RoPE scaling work by slowing down these rotation angles so longer sequences stay within the phase range seen during training.]
 
 == Only looking back
-#lead[A token is written before the ones that follow it. So it may only look at earlier ones.]
+#lead[During generation, future tokens do not exist yet, so each token can only attend to earlier ones.]
 #fig({
   let words = ("The", "cat", "sat", "because", "it", "was")
   let s = 1.25
@@ -155,11 +155,11 @@
   lbl((14.6, -2.4), [*Earlier rows* never change \ when text is added], anchor: "west", size: 0.8em)
   lbl((14.6, -6.8), [*New token:* one new row], anchor: "west", size: 0.8em)
 })
-#key[A token can't see what comes after it. So what was computed for it stays valid.]
+#key[Because a token cannot see future tokens, its intermediate results stay valid when more text is appended.]
 #speaker-note[This is the causal mask. Encoders do not have it: there, every token sees every other.]
 
 == The KV cache
-#lead[Old keys and values never change. So the model stores them, instead of computing them again for every new token.]
+#lead[Because earlier keys and values never change, the model caches them instead of recomputing them on every step.]
 #fig(s: 90%, {
   let words = ("The", "cat", "sat", "because", "it")
   draw.rect((-0.4, 1), (15.1, -2.7), stroke: (paint: blue, thickness: 1.5pt, dash: "dashed"), radius: 0.15)
@@ -183,10 +183,10 @@
 })
 #key[Compute one token, read all the others from memory.]
 #src[KV: key and value. Normally every layer has its own cache, and so does every conversation. The new token also looks at its own key.]
-#speaker-note[Keys and values are cached, not the attention weights. Queries are used once and thrown away.]
+#speaker-note[Keys are cached after RoPE rotation, which bakes each token's position into the cached vector. That is why you cannot shift cached tokens to a new position—prefix caching (Ch. 7) only works when the prefix matches from position 0. Attention weights are not cached, and queries are used once and discarded.]
 
 == One modern block
-#lead[Attention is one half of a layer. This is the whole layer, and a model is a stack of them.]
+#lead[Attention is half of a transformer block; the other half is an MLP, and a model stacks dozens of them.]
 #fig({
   draw.line((-1.5, 0), (23, 0), stroke: 7pt + accent, mark: none)
   arr((22.5, 0), (24.2, 0), c: accent, w: 7pt)
@@ -207,7 +207,7 @@
 })
 #key[Each part reads the token's vector and adds its result to it.]
 #src[MLP (multi-layer perceptron): a small neural network, called "feed forward" in the 2017 figure. Norm: brings the numbers back into a fixed range. @he_deep_2016 @zhang_root_2019 @shazeer_glu_2020]
-#speaker-note[The MLP is applied to each token by itself. Most of the weights live there.]
+#speaker-note[The MLP runs independently on each token and holds most of the model's weights. Modern transformers use gated MLPs such as SwiGLU, which have three weight matrices (gate, up, and down projections) instead of two. After the last layer, a norm and an output (unembedding) matrix project the 2,048-wide vector back to 248,320 vocabulary logits—closing the loop with Ch. 1 and Ch. 6.]
 
 == How wide is all this?
 #lead[The same layer once more, now with the real sizes of a current model.]

@@ -1,10 +1,10 @@
 #import "../theme.typ": *
 
 = Running a model: size and speed
-#sofar[The design is leaner now: fewer weights per token and a smaller KV cache.][You have downloaded such a model. Does it fit, and how fast does it run?]
+#sofar[The design is leaner now: fewer weights per token and a smaller KV cache.][You have downloaded a model like that. Does it fit in memory, and how fast does it run?]
 
 == First, everything has to fit into memory
-#lead[What happens when you actually run such a model? First question: does it fit?]
+#lead[Before a model can generate a single token, its weights and tables have to fit in memory.]
 #fig({
   let k = 0.36
   lbl((0, 1.9), [A PC with *64 GB* of RAM running Qwen4-35B:], anchor: "west", size: 0.9em)
@@ -20,7 +20,7 @@
 #src[Qwen4-35B-A3B (December 2026), about 5 bits per weight, calculated. Lookup table: assumes the same number of bits.]
 
 == Then, only the weights in use set the speed
-#lead[Second question: how fast is it?]
+#lead[Once it fits, generation speed depends on how many weights have to be read per token.]
 #fig({
   cells((0, 3.2), 35, 7, 0.95, i => if i < 3 { accent } else { blue.lighten(70%) })
   lbl((3.3, 3.8), [35 billion weights], size: 0.8em)
@@ -29,7 +29,7 @@
   lbl((-4.4, 1.5), [Limit if memory delivers 100 GB/s:], anchor: "west", size: 0.8em)
   hbars((([all 35B read], 4.6, [5 tokens/s], luma(170)), ([only 3B read], 53.3, [53 tokens/s], accent)), 53.3, 7, h: 1.2, gap: 0.8)
 })
-#key[Total weights decide whether it fits. Active weights decide how fast it runs.]
+#key[Total weights determine whether the model fits; active weights determine how fast it runs.]
 #src[Same PC and model. 100 GB/s is typical for two channels of fast DDR5. Bandwidth divided by the bytes read per token, so real speeds are lower.]
 #speaker-note[Other setups, same reasoning. GPU plus RAM with the experts on the CPU: limited by RAM bandwidth. Mac or DGX Spark: lots of memory, moderate bandwidth. Several GPUs: limited by the links between them. Engines: llama.cpp for local use on almost any hardware, vLLM and SGLang for many users.]
 
@@ -93,12 +93,13 @@
   }
   row(-0.9, [*NVFP4*], 16, [16 weights share a scale: 4.5 bits each]); row(-2.2, [*MXFP4*], 32, [4.25 bits])
 })
-#key[Small groups contain the damage. The extra scales cost a quarter to half a bit per weight.]
+#key[Keeping groups small limits the rounding loss, at a cost of 0.25 to 0.5 extra bits per weight.]
 #src[Same invented weights plus one large one. Blue: 4-bit weight, orange: 8-bit scale. The two common formats: NVFP4 by NVIDIA, and the open standard MXFP4 (MX: microscaling). @nvidia_pretraining_2025 @rouhani_microscaling_2023]
-#speaker-note[NVFP4 is NVIDIA's format, its scale is a small floating point number. MXFP4 is an open standard, also used by AMD, its scale can only be a power of two. Quality still drops a little: Reflection reports 0.45 points on average for Beam (October 2026), with only the experts in FP4.]
+#speaker-note[NVFP4 is NVIDIA's format: every 16 FP4 weights share an 8-bit floating-point scale (FP8 E4M3), plus one FP32 scale for the whole tensor so values stay inside FP8's range. MXFP4 is an open microscaling standard (also supported by AMD): every 32 FP4 weights share an 8-bit power-of-two exponent scale (E8M0, with no mantissa bits). Quality still drops a little: Reflection reports 0.45 points on average for Beam (October 2026) with only the experts in FP4.]
 
 == NVFP4: the range of 8 bits, for 4.5 bits per weight
-#lead[So how close does 4 bits with shared scales come to real 8-bit numbers (FP8)? There are two things to compare.]
+#skippable
+#lead[How close does 4-bit storage with shared scales get to 8-bit floating point (FP8)? Range and precision behave very differently.]
 #fig(s: 94%, {
   let cx = (7.2, 12.6)
   lbl((cx.at(0), 1.75), [*bits per weight*], size: 0.72em)
@@ -116,12 +117,12 @@
     draw.rect((16.2, y - 0.42), (16.2 + e * 0.6, y + 0.42), fill: c, stroke: none); lbl((16.2 + e * 0.6 + 0.25, y), [*#calc.round(e, digits: 1)%*], anchor: "west", size: 0.75em)
   }
 })
-#key[The shared scale brings the range back completely, and part of the precision.]
+#key[Shared scales recover FP8's dynamic range, while rounding error stays higher than in 8 bits.]
 #src[Range of NVFP4: across groups. Within one group it stays at 12. Precision: own measurement on 12 expert matrices of Nemotron 3.5 Super (October 2026), as published in 16 bits @nvidia_nemotron35_2026. Formats: @nvidia_pretraining_2025 @rouhani_microscaling_2023]
-#speaker-note[Range: FP8 (E4M3) goes from 2^-9 to 448. NVFP4: the smallest value 0.5 times the smallest scale 2^-9, up to 6 times 448. There is one more 32-bit scale for the whole matrix. MXFP4 scales are powers of two from 2^-127 to 2^127. Error: root mean square of the rounding error, relative to that of the weights. 64 rows from each matrix, best scale per group. FP8 with one scale per row. In quality, NVFP4 often comes close to FP8: the next slides show how makers get there.]
+#speaker-note[Range: FP8 (E4M3) runs from 2^-9 to 448. NVFP4 pairs each block of 16 FP4 weights with an FP8 E4M3 scale (smallest value 0.5 times smallest scale 2^-9, up to 6 times 448) plus one FP32 scale for the whole tensor. MXFP4 pairs each block of 32 FP4 weights with an E8M0 power-of-two scale from 2^-127 to 2^127. Error: root mean square of the rounding error relative to the weights, measured over 64 rows per matrix using the best scale per group (FP8 with one scale per row). In downstream quality, NVFP4 often comes close to FP8; the next slides show how.]
 
 == Multiply in 4 bits, add up in 32
-#lead[Now the weights are used: each is multiplied by an input, and all products are added up. That gives *one* number of the result.]
+#lead[During matrix multiplication, each weight is multiplied by an input and thousands of products are summed into a single output number.]
 #fig(s: 88%, {
   let x(i) = 6.6 + i * 2.7
   let far = 20.6
@@ -141,7 +142,7 @@
   lbl((4.9, -6.2), [*size in memory*], anchor: "east", size: 0.72em)
   lbl((5.4, -6.2), [2,048 weights: *1,024 bytes*, loaded from GPU memory #std.h(1em) one sum: *4 bytes*, stays on the chip], anchor: "west", size: 0.72em)
 })
-#key[The sum outgrows 4 bits at the first step. But it is one number for thousands of weights.]
+#key[The running sum outgrows 4 bits immediately, but keeping it in 32 bits costs almost nothing because one accumulator serves thousands of weights.]
 #src[Same weights as before, invented inputs, shared scales left out. 2,048 inputs, as in Qwen4-35B. B200 and B300 add up in 32 bits, says NVIDIA @nvidia_pretraining_2025]
 #speaker-note[FP4 only goes up to 6, so even 12 doesn't fit. With too few bits, a large sum would also swallow small products: they get rounded away. FP4 products are multiples of 0.25 up to 36, so 8 bits hold them. 2,048 of them need about 19 bits plus a sign, and the shared scales need more precision on top. A wide adder is much cheaper to build than a wide multiplier: an adder grows about linearly with the number of bits, a multiplier about with the square. The finished result is usually rounded to 16 bits before it is passed on.]
 
@@ -163,9 +164,9 @@
     arr((cx.at(2) + 1.9, y), (cx.at(3) - 1.6, y)); bx((cx.at(3), y), 3, 1.1, [*32 bits*], c: luma(120), solid: true, size: 0.75em)
   }
 })
-#key[4 bits always save bandwidth. Only the last row also multiplies in 4 bits.]
+#key[Storing weights in 4 bits always cuts memory traffic, while only hardware with native FP4 units also multiplies in 4 bits.]
 #src[Upper rows: weights are widened just before multiplying. Last row: the input is rounded to 4 bits too, and the shared scales are applied after every 16 products. AWQ (activation-aware weight quantization) and GPTQ: common ways to make 4-bit files. From the code of vLLM and llama.cpp (December 2026) and NVIDIA @gschwind_admission_2026 @nvidia_pretraining_2025 @nvidia_hopper_2022]
-#speaker-note[Why not round the input to 4 bits everywhere? It would lose precision and gain nothing: there are far fewer inputs than weights, so they hardly cost bandwidth. It only pays off if the chip can then multiply in 4 bits. The names for this: W4A16 means weights in 4, inputs (activations) in 16 bits. W4A4 means both in 4. On AMD, the MI355X multiplies MXFP4 natively. vLLM and llama.cpp are programs that run models.]
+#speaker-note[The shorthand names the precision of weights (W) and inputs/activations (A): W4A16 stores 4-bit weights and widens them to 16 bits to multiply with 16-bit activations (AWQ/GPTQ on most GPUs, or NVFP4 on H100); W4A8 widens 4-bit weights to 8 bits to multiply with 8-bit quantized activations (common in llama.cpp Q4 CPU kernels and some FP8 GPU kernels); W4A4 keeps both in 4 bits and multiplies natively (NVFP4 on Blackwell B200/B300, or MXFP4 on AMD MI355X). Rounding activations to 4 bits saves almost no bandwidth—there are far fewer activations than weights—so it only pays off when the chip has native 4-bit multipliers. vLLM and llama.cpp are inference engines.]
 
 == What multiplying in 4 bits brings
 #lead[The B200 and B300 can multiply 4-bit numbers directly. How much faster is that?]
@@ -212,7 +213,7 @@
 #speaker-note[NVIDIA counts every part as a layer of its own and gets 88: 40 Mamba, 8 attention, 40 expert layers. Nothing is shared between layers. If all 40 Mamba parts were attention instead, the experts' share would even rise a little. Attention is so small because 32 query heads share 2 key and value heads (GQA).]
 
 == Even a "4-bit" model still does a lot in 8 and 16 bits
-#lead[So 4 bits in the experts already shrink the file. Everything else is small, and more sensitive to rounding.]
+#lead[Quantizing the experts to 4 bits shrinks almost the entire file, leaving the smaller, rounding-sensitive parts at higher precision.]
 #fig({
   // Colours as on the slide before. Pale: belongs to attention, but isn't weights.
   let rows = (
@@ -226,9 +227,9 @@
     lbl((9 + b * 0.36 + 0.3, y), [*#b bits* #std.h(0.6em) #note], anchor: "west", size: 0.78em)
   }
 })
-#key[The experts are most of the file. The sensitive parts around them keep more precision.]
+#key[Putting only the experts in 4 bits saves most of the memory while keeping sensitive layers in 8 to 32 bits.]
 #src[Nemotron 3.5 Super in NVFP4 (October 2026): 4.8 bits per weight on average @nvidia_nemotron35_2026, table 12. Shares counted in the published files. The rest: image input and small parts.]
-#speaker-note[Other NVFP4 releases follow the same pattern: experts in 4 bits, KV cache in 8, output layer in 8 or 16. The share is of stored weights, not of compute: only a few experts run per token, so the 8 and 16-bit parts are a larger share of the work. A 4-bit KV cache exists, but is usually widened before the multiplication.]
+#speaker-note[Other NVFP4 releases follow the same pattern: experts in 4 bits, KV cache in 8, output layer in 8 or 16. These percentages measure stored weights rather than compute: because only a few experts run per token, the 8- and 16-bit layers account for a larger share of the work. A 4-bit KV cache exists, but is usually widened before multiplication.]
 
 == What do fewer bits cost in quality?
 #lead[An "8-bit" or "4-bit" version is always a mixture. How much is lost against 16 bits, in 22 tests?]
@@ -255,4 +256,4 @@
 })
 #key[4 bits in the experts alone: half a point lost on average.]
 #src[Each dot is one test. Repeating a test can shift its score by 1 to 2 points, so single dots say little. Beam (October 2026), measured by its maker Reflection @reflection_beam_2026, table 12 and figure 36. Average bits per weight calculated from the file sizes. 4 bits: NVFP4, where every 16 weights also share an 8-bit scale.]
-#speaker-note[So this doesn't show what 4 bits everywhere would cost. The router, which picks the experts, is even in 32 bits in the 4-bit version. The shared 8-bit scale gives NVFP4 a range like FP8, but not its precision: within a group, each weight still has only 16 possible values. The dots above zero are chance, not improvement. File sizes: 934, 469 and 274 GiB.]
+#speaker-note[This benchmark only measures 4-bit experts, rather than 4-bit quantization across the entire model; in the 4-bit release, the router that picks experts stays in 32 bits. Within each 16-weight NVFP4 group, every weight still has only 16 discrete values even though the shared FP8 E4M3 scale (plus FP32 tensor scale) restores FP8-like range. Dots above zero reflect run-to-run evaluation noise rather than a real quality gain. File sizes: 934, 469, and 274 GiB.]

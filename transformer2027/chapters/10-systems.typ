@@ -19,7 +19,7 @@
   arr((18.6, 0), (21, 0), c: green); lbl((21.2, 0), [no: done], anchor: "west", size: 0.8em)
   lbl((16.4, -2.3), [yes], anchor: "west")
 })
-#key[The model only turns text into text. Everything else is the harness.]
+#key[The harness handles the loop, the permissions, and every tool call around the model.]
 #src[Basic idea: @yao_react_2022. Comparison of eleven harnesses: @barbaste_harness_2026]
 
 == A tool call is just text
@@ -34,6 +34,7 @@
 )
 #key[Nothing happens until the harness runs it.]
 #src[Format varies by model. @huggingface_tooluse_2026]
+#speaker-note[Those `<tool_call>` and `</tool_call>` markers are usually single special tokens in the model's vocabulary—the same mechanism from chapter 1 that separates system, user, and assistant turns.]
 
 == Forcing valid JSON
 #lead[The harness can only run a call that has the right format.]
@@ -50,12 +51,12 @@
     lbl((14 + p * 0.13 + 0.3, y), if ok { [*#sym.checkmark allowed*] } else { [#sym.times #if s == "null" [wrong type] else [missing quote]] }, anchor: "west", fill: if ok { dark } else { muted })
   }
 })
-#key[Tokens that would break the format are blocked. That makes the call valid, not sensible.]
+#key[Blocking grammar-breaking tokens guarantees valid JSON, though the arguments themselves can still be wrong.]
 #src[The tool expects a string here. Bar lengths invented. Called constrained decoding @dong_xgrammar_2024]
-#speaker-note[MCP is the other half: a shared protocol, so that a tool works with every harness.]
+#speaker-note[Overly aggressive constrained decoding can degrade reasoning if it forces JSON before the model has worked out its answer—one reason models emit plain text or reasoning before the structured call. MCP is the other half: a shared protocol so a tool works with every harness.]
 
 == Context is a budget: summarise old parts
-#lead[A model can only take in a limited amount of text at once. That is its context.]
+#lead[A model can only take in a limited amount of text at once—its context window.]
 #fig({
   let bar(y, title, parts) = {
     lbl((0, y + 1.25), title, anchor: "west", size: 0.85em)
@@ -85,12 +86,12 @@
   bar(-4.9, 24, ((2.6, [system], dark), (2.6, [tools], blue), (2.6, [question], green), (13.4, [30 files], accent), (2.6, [*answer*], violet)))
   arr((9, -0.8), (9, -2), (6.6, -2), (6.6, -4.15), c: green, w: 2pt); arr((22.5, -4.1), (22.5, -2), (11.9, -2), (11.9, -0.8), c: violet, w: 2pt)
 })
-#key[The 30 files never enter your own context, only the answer does.]
+#key[Your main context stays small because only the subagent's final answer comes back.]
 #src[Sizes schematic]
 #speaker-note[The price: the subagent doesn't know what you know, and you don't see what it overlooked.]
 
 == Search: rough and fast first, careful last
-#lead[All your documents together don't fit into the context. So search first, and pass on only the best matches.]
+#lead[When your documents don't fit into the context, search first and pass on only the best matches.]
 #fig({
   let stage(x, h1, h2, w, c, s, below) = {
     draw.line((x, h1), (x + w, h2), (x + w, -h2), (x, -h1), close: true, fill: c.lighten(75%), stroke: 1pt + c)
@@ -125,7 +126,7 @@
 #src[Schematic. @radford_learning_2021 @faysse_colpali_2024 @meng_vlm2vecv2_2025 @li_qwen3vlembedding_2026]
 #speaker-note[Late interaction (ColBERT, ColPali) keeps one vector per piece instead of one per document, which finds details better and costs more storage.]
 
-== Coding agents search with grep, not with vectors
+== Coding agents search with grep
 #lead[Do coding agents need vector search too?]
 #fig({
   let ns = ([Claude Code], [Codex], [Gemini CLI], [OpenCode], [OpenHands], [Aider], [Mistral Vibe], [Mini-SWE-Agent], [Hermes], [Pi], [OpenClaw])
@@ -133,6 +134,6 @@
   for (i, n) in ns.enumerate() { let r = calc.quo(i, 4); bx((3 + calc.rem(i, 4) * 6 + if r == 2 { 3 } else { 0 }, -r * 1.5), 5.7, 1.25, n, c: luma(150), size: 0.78em) }
   lbl((12, -4.9), text(fill: accent)[*None.*], size: 1.5em)
 })
-#key[Code has exact names. Vectors help when the words don't match.]
+#key[When you need every caller of `handleAuthError`, exact string search beats vector similarity.]
 #src[As of July 2026. @barbaste_harness_2026]
-#speaker-note[An agent can search, look at the result and search again. Vectors win with messy documents, images, other languages. OpenClaw uses vectors for chat memory, not for code. Aider uses a map of the repository.]
+#speaker-note[An agent can grep for `handleAuthError`, inspect the matches, and refine its next search in a loop. Vectors earn their keep on messy prose, images, and cross-language documents where exact names don't exist. OpenClaw uses vectors for chat memory rather than code, and Aider builds a repository map.]

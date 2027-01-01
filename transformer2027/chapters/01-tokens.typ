@@ -14,7 +14,7 @@
   lbl((13, -2.45), [append the chosen token and run the model again], size: 0.8em)
 })
 #key[The model only outputs probabilities for the next token. The loop around it writes the text.]
-#speaker-note[The model keeps no state between requests. Everything it knows about you is in the text. The new token is turned back into letters only to show it to you.]
+#speaker-note[The model keeps no state between requests: everything it sees is in the prompt and the tokens generated so far. Tokens are decoded back to text only for display.]
 
 == Tokens
 #fig({
@@ -30,12 +30,12 @@
     x += w + 0.45
   }
 })
-#key[The model gets the token numbers, never the letters.]
-#speaker-note[That is why spelling questions are hard. The list of possible tokens is fixed: about 248,000 for Qwen4-35B. It is usually learned by merging frequent pairs of characters.]
+#key[The model gets token IDs (like 1994 + 287 for "capes"), never the letters.]
+#speaker-note[That is why spelling and character-counting questions trip models up: "capes" arrives as two opaque IDs (`␣cap` + `es`), and numbers get split arbitrarily into multi-digit chunks. The vocabulary is fixed (248,320 entries for Qwen4-35B), typically built by BPE—repeatedly merging frequent byte pairs. Because training data skews toward English prose, non-English languages and spaces/indentation in code often burn more tokens per character. Vocabularies also reserve special tokens such as `<|im_start|>`, `<tool_call>`, and `<think>` to mark chat roles, tool calls, and reasoning blocks.]
 #src[Token numbers of Qwen4-35B (December 2026), the example model in most of this talk. Every model family has its own list. @shibata_byte_1999]
 
 == Embeddings: each token number picks a row of a table
-#lead[A token number means nothing by itself. So the first step inside the model is a table lookup.]
+#lead[A token ID is an arbitrary index, so the model's first step is a lookup table.]
 #fig({
   let rows = ("0", "1", "2", "...", "9558", "...", "248,319")
   let (x0, s, n) = (8.6, 0.62, 12)
@@ -69,11 +69,12 @@
   draw.translate((12.4, 1.9))
   hbars((([United], 12, [12%], blue), ([Netherlands], 2.7, [2.7%], blue), ([Czech], 1.9, [1.9%], blue), ([U], 1.8, [1.8%], blue), ([all the others together], 81.6, [81.6%], luma(185))), 81.6, 9.5, h: 0.85, gap: 0.35)
 })
-#key[Not one answer, but a score for every token in the vocabulary.]
+#key[The model outputs a probability for every token in the vocabulary.]
 #src[Percentages: example by @cohereaidocs_topk_2022. Vocabulary sizes differ: Qwen4 has 248,320 entries, DeepSeek V4.1 (September 2026) 129,280.]
+#speaker-note[Internally, the model first produces raw unnormalized scores called logits—one per vocabulary entry—and converts them to probabilities via softmax. API fields like `logprobs` and `logit_bias` operate directly on these scores.]
 
 == Temperature: how strongly the favourite wins
-#lead[The model has given its probabilities. Before one token is drawn, a setting called temperature can reshape them.]
+#lead[Before sampling the next token, temperature reshapes the distribution.]
 #fig({
   let p = (0.40, 0.25, 0.15, 0.10, 0.06, 0.04)
   for (j, (T, name)) in ((0.5, [*temperature 0.5*]), (1, [*1:* unchanged]), (1.5, [*temperature 1.5*])).enumerate() {
@@ -89,9 +90,9 @@
     lbl((x0 + 3.4, -1.3), name, size: 0.8em)
   }
 })
-#key[Temperature changes how big the lead is, never who leads.]
-#src[Six possible next tokens, invented probabilities. Each is raised to the power 1/temperature, then rescaled to add up to 100%.]
-#speaker-note[At temperature 0 the favourite always wins. Even then, results can differ between runs, because the order of additions on the GPU changes with the batch.]
+#key[Temperature adjusts how sharply the favourite leads without changing the ranking.]
+#src[Six possible next tokens, invented probabilities. In practice, temperature divides the raw logits before softmax—mathematically equivalent to raising probabilities to 1/T and renormalizing.]
+#speaker-note[At temperature 0 the highest-scoring token always wins (greedy decoding). Even then, outputs can differ between runs because floating-point addition order on the GPU changes with batch size. API options like `logprobs` and `logit_bias` expose the underlying logits.]
 
 == Top-k and top-p: cut off the unlikely tail
 #lead[The second setting: which tokens may be drawn at all?]
@@ -111,5 +112,5 @@
   panel(13.5, [*top-p = 0.85:* until 85% is reached], 4, true)
   lbl((13.2, -0.45), [sum so far], anchor: "east", size: 0.6em, fill: muted)
 })
-#key[Then draw one of the orange tokens at random. Likelier ones win more often.]
+#key[Sample one of the orange tokens at random, weighted by its probability.]
 #src[Invented probabilities. Defaults of Qwen4-35B: temperature 1.0, top-k 20, top-p 0.95. @cohereaidocs_topk_2022]

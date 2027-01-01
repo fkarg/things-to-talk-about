@@ -19,7 +19,8 @@
   arr((22.2, 0), (23.4, 0), (23.4, -5.6), (22.2, -5.6), w: 3pt)
   arr((15.4, -5.6), (0, -5.6), (0, -1.3), w: 3pt); lbl((6.5, -6.1), [the result goes into the context], size: 0.7em)
 })
-#key[Ask what the limit is, and most of the rest follows.]
+#key[Each stage hits a different bottleneck—compute, memory, bandwidth, or your tools.]
 #src[Prefill and decode of a normal model. With many users guessing ahead, compute becomes the limit in decode too.]
+#speaker-note[Walk through one full round of the loop. Reasoning or "thinking" models fit right into the Decode box: they spend more memory-bandwidth-bound decode steps generating internal tokens before emitting a tool call or the final answer, growing the KV cache as they go.]
 
 #focus-slide[What are your questions?]

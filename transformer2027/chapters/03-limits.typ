@@ -40,7 +40,7 @@
 })
 #key[Every pass loads all the weights. Prefill shares that between thousands of tokens.]
 #src[To scale, but idealised: Qwen3.8-27B (August 2026), 8-bit, one user on one B300. Only weights and their multiplications are counted. @pope_efficiently_2022 @scalingbook_inference_2025]
-#speaker-note[Prefill waits for compute, decode for memory bandwidth. Reading 27 GB at 7.75 TB/s takes 3.5 ms. The compute for one token takes 0.012 ms, for 4,000 tokens 48 ms. Real GPUs reach maybe half of this.]
+#speaker-note[Prefill is compute-bound; single-user decode is memory-bandwidth-bound. Loading 27 GB of 8-bit weights at 7.75 TB/s takes 3.48 ms, while 2 × 27B = 54B ops at 4,500 TFLOPS takes 0.012 ms per token (48 ms for 4,000 tokens). The roofline crossover—where compute catches up to weight loading—is around 290 tokens (581 ops/byte ÷ 2 ops/byte per 8-bit weight). Real GPUs reach roughly half of these peak numbers, and decode also has to read the KV cache.]
 
 == Decode waits for bandwidth, not latency
 #fig({
@@ -54,16 +54,16 @@
   let row(y, ok, what, why) = {
     lbl((0, y), if ok { text(fill: green)[*✓*] } else { text(fill: accent)[*×*] }, anchor: "west", size: 1em)
     lbl((1, y), strong(what), anchor: "west", size: 0.8em)
-    lbl((10.6, y), why, anchor: "west", size: 0.75em)
+    lbl((11.4, y), why, anchor: "west", size: 0.75em)
   }
   row(-3.7, false, [more parallel reads, prefetching], [these hide latency, and are already in use])
   row(-4.7, true, [move fewer bytes], [fewer bits per weight, mixture of experts])
   row(-5.7, true, [share each read], [more users, guessing several tokens])
   row(-6.7, true, [add more buses], [split the model over several GPUs])
 })
-#key[The bus is busy the whole time. So move fewer bytes, or use them more often.]
+#key[With the memory bus saturated, speeding up decode means moving fewer bytes or reusing each read across more tokens.]
 #src[Same example as before: Qwen3.8-27B, 8-bit, one B300. Latency is an order of magnitude, not a B300 measurement.]
-#speaker-note[The order of reads is known in advance, so latency is easy to hide. It comes back when the model is split: the GPUs have to exchange results in every layer, in many small messages. That limits how far splitting helps a single user.]
+#speaker-note[Weight reads follow a fixed schedule, so memory latency is easy to hide with pipelining and prefetching. Latency comes back when you shard a model across GPUs (tensor parallelism): every layer requires small all-reduce exchanges over the interconnect, which limits how far splitting speeds up a single user.]
 
 == What would doubling each resource buy?
 #lead[The same example once more: what would better hardware change?]
@@ -81,7 +81,7 @@
 })
 #key[Only the resource you are waiting for makes a difference.]
 #src[Upper limits, calculated: Qwen3.8-27B, 8-bit, one B300, 4,000-token prompts. Full GPU: 357 users with 10,000 tokens each, caches in 16 bits. Decode only, so new prompts would need compute on top. The second GPU assumes that the links keep up.]
-#speaker-note[Training is mostly limited by compute, and by the links between thousands of chips.]
+#speaker-note[At full GPU capacity, doubling memory fits 2.1x as many users (since the 27 GB of weights stay fixed), but total decode throughput rises only ~1.1x: the weight read is amortized further, while KV-cache reads still scale linearly with users and saturate bandwidth. Training, by contrast, is mostly bounded by compute and by interconnect links across thousands of chips.]
 
 == Ten years of GPUs: memory bandwidth fell behind compute
 #skippable

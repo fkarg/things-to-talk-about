@@ -1,7 +1,7 @@
 #import "../theme.typ": *
 
 = Two current models in detail
-#sofar[The standard design uses every weight for every token. Loading them all is what decode waits for.][How do current models get by with less?]
+#sofar[The standard design uses every weight for every token, so decode is bottlenecked by loading them.][How do current models get by with less?]
 
 == Two models, two jobs
 #lead[One model you could run yourself, one for a data centre. Both serve as examples from here on.]
@@ -22,7 +22,7 @@
   draw.rect((7, -1.4), (7.5, -0.9), fill: accent, stroke: none); lbl((7.7, -1.15), [used per token: 3B and 16B], anchor: "west")
   draw.rect((17, -1.4), (17.5, -0.9), fill: violet.lighten(70%), stroke: 1pt + violet); lbl((17.7, -1.15), [lookup table (explained soon)], anchor: "west")
 })
-#key[Most of a model sits idle for any one token.]
+#key[Most of the weights go unused for any single token.]
 #src["35B-A3B": 35 billion weights, about 3 billion active per token. From here on just Qwen4-35B. Areas to scale. @qwen_qwen4_2026 @deepseekai_deepseekv41flash_2026]
 #speaker-note[Both have 40 layers and a context of 1M tokens. DeepSeek uses 8B per token in prefill and 16B in decode.]
 
@@ -47,11 +47,11 @@
   row(5, [Cheaper attention], [move or read less of the past])
   row(6, [Smaller KV cache], [more conversations fit on a GPU])
 })
-#key[The design of 2017 is still there. Nearly every part of it now has a cheaper version.]
+#key[The 2017 structure is still intact, with a cheaper replacement for almost every part.]
 #src[Schematic. 1 to 4 are this chapter, 5 and 6 the next. Both models use 1, 2, 3, 5 and 6, each in its own way. Skipping layers is from DeepSeek, repeating them from other models.]
 
 == Mixture of experts: store a lot, run a little
-#lead(n: 1)[*MLP.* It holds most of the weights. Split it into many small "experts", and most of them can rest.]
+#lead(n: 1)[*MLP.* Most of a model's weights live here. Splitting it into many small "experts" lets each token activate only a handful.]
 #fig(s: 88%, {
   let on = (19, 44, 78, 101, 139, 170, 205, 238)
   bx((0, 0), 3, 1.5, [token], size: 0.85em)
@@ -67,7 +67,7 @@
 })
 #key[Per token: compute for 3B weights, memory for 35B.]
 #src[An expert is a small MLP. Drawn: Qwen4-35B, plus one expert that always runs. DeepSeek V4.1: 6 of 384. Chosen again in every layer, for every token. With many users at once, nearly all experts are loaded, but the users share that load. @shazeer_outrageously_2017 @dai_deepseekmoe_2024]
-#speaker-note["35B-A3B" means 35 billion weights stored, about 3 billion active per token.]
+#speaker-note["35B-A3B" means 35 billion weights stored, about 3 billion active per token. Routing has to stay balanced: without load-balancing during training, a few experts capture all the traffic while the rest collapse, and at inference GPUs stall waiting on whichever expert is hottest. The always-on shared expert handles common patterns every token needs, letting the routed experts specialise instead of duplicating the basics.]
 
 == Recognising a name costs several layers
 #lead(n: 2)[*Lookup table.* Layers also spend work on things that never change, like the meaning of a name.]
@@ -89,12 +89,12 @@
   arr((xs.at(1) + 1.6, -2.6), (xs.at(1) + 1.6, -1.45), c: violet, w: 2.5pt)
   lbl(((xs.at(2) + xs.at(5) + w) / 2, -1.9), [free for other work], size: 0.7em, fill: green)
 })
-#key[Names mean the same every time. So store the meaning once, and don't work it out again.]
+#key[Static phrases always mean the same thing—store them in a table instead of recomputing them every time.]
 #src[Top: read out of a 13B model, shortened. Bottom: schematic. DeepSeek calls its table Engram. The technical term is n-gram memory: n-gram means n words in a row. @cheng_conditional_2026]
 #speaker-note[Attention and MLP in the early layers slowly combine the words into one meaning. The table does that in one step. It only sees the last two to four tokens, so it returns the title "Princess of Wales", not Diana. A learned gate decides whether to use the entry, since most word combinations are not names. In the paper, layer 5 with the table looks like about layer 12 without it. When the table is switched off afterwards, trivia questions keep only 29% of their score, but reading comprehension 81 to 93%: the table holds facts.]
 
 == The table sits in ordinary RAM
-#lead(n: 2)[*Lookup table.* It is huge, but each token needs only a few rows. So it doesn't have to be on the GPU.]
+#lead(n: 2)[*Lookup table.* The table is huge, yet each token only needs a few rows—small enough to live in host RAM instead of GPU memory.]
 #fig(s: 85%, {
   bx((3.6, 0), 7.2, 4.6, [*ordinary RAM* \ \ table: 196 GB], c: violet, size: 0.85em)
   arr((7.5, 0), (13.7, 0), c: violet, w: 2.5pt)
@@ -103,9 +103,9 @@
   draw.translate((8.4, -4.2))
   hbars((([no table], 6316, [6,316 tokens/s], luma(170)), ([table in RAM], 6140, [6,140 tokens/s], violet)), 6316, 9.5, h: 0.8, gap: 0.3)
 })
-#key[It doesn't make the model faster. It adds knowledge without using GPU memory.]
+#key[This buys extra factual knowledge in cheap host RAM, with almost no cost to speed or GPU memory.]
 #src[Top: DeepSeek-V4.1-Flash (September 2026), transfer calculated from its config. Bottom: 8B test model with a 100B table. @deepseekai_deepseekv41flash_2026 @cheng_conditional_2026]
-#speaker-note[The address depends only on the words, not on anything the model computes. That is why the row can be fetched ahead of time and costs under 3 percent of speed. At the same number of weights and the same compute, a 27B model with the table scored 3.4 points higher on MMLU and 3 points higher on HumanEval. Qwen4 has its own variant with 20B weights.]
+#speaker-note[Deterministic n-gram hashing maps the raw token sequence directly to host RAM addresses before layer 1 finishes, so the runtime can prefetch the rows over PCIe in the background and hide the transfer latency—costing under 3 percent of throughput. At the same weight count and compute, a 27B model with the table scored 3.4 points higher on MMLU and 3 points higher on HumanEval. Qwen4 has its own 20B variant.]
 
 == The residual stream gets crowded
 #lead(n: 3)[*Residual stream.* All layers pass on their results through one vector per token.]
@@ -121,7 +121,7 @@
   lbl((0, 6.7), [Whose contributions make up the sum after each layer], anchor: "west", size: 0.85em)
   lbl((24, 0.4), [#sym.arrow.l input \ + layer 1], anchor: "west", size: 0.65em)
 })
-#key[Every layer adds to the same vector. What the first layers wrote gets drowned out.]
+#key[Every layer adds into the same vector, so early contributions get drowned out.]
 #src[Schematic, as if all contributions were equally large. @he_deep_2016 @qiu_design_2026]
 
 == Four residual streams keep early results readable
@@ -141,12 +141,12 @@
   lbl((-1.9, 1.9), [What layer 15 reads: \ *how much of it came from layer 1?*], anchor: "west", size: 0.72em)
   hbars((([one stream], 2, [2%], luma(170)), ([four streams], 13.8, [14%], accent)), 13.8, 5.2, h: 1, gap: 0.6)
 })
-#key[Layer 15 still hears layer 1: 14% of its input instead of 2%.]
+#key[Layer 15 retains 14% of layer 1's output instead of 2%.]
 #src[Hardly any extra compute, but more memory traffic. Right: one selected example from a Qwen research model, measured by its makers @qiu_design_2026. DeepSeek's version also mixes the streams, called manifold-constrained hyper-connections (mHC) @xie_mhc_2025. Original idea: @zhu_hyperconnections_2024]
 #speaker-note[Line width: how strongly it reads or writes, learned and schematic here. Qwen reports an average of 54.7 instead of 50.9 on nine benchmarks. In mHC the mixing is constrained so that training stays stable.]
 
 == DeepSeek V4.1: the prompt only needs half the layers
-#lead(n: 4)[*Whole layers.* Normally, every token goes through every layer. For most of the prompt, that isn't necessary.]
+#lead(n: 4)[*Whole layers.* Normally every token passes through every layer, but most prompt tokens don't need the full stack.]
 #fig({
   cells((0, 3.4), 30, 5, 0.75, i => if i > 28 { accent } else { blue.lighten(35%) })
   lbl((1.9, 4), [prompt])
@@ -159,9 +159,9 @@
   bx((17.8, 1.2), 5.2, 4.6, [*last 20 layers* \ needed for decode], c: violet, size: 0.85em)
   arr((20.6, 1.2), (22.4, 1.2), c: accent); lbl((22.6, 1.2), [answer], anchor: "west", size: 0.8em)
 })
-#key[Half the compute per prompt token. Agents read far more than they write.]
+#key[Halving prefill compute pays off most for agent workloads, which read far more than they write.]
 #src[DeepSeek-V4.1-Flash (September 2026): 8B weights active per prompt token, 16B per generated token. The later layers use keys and values made by the first half. Their own short-range attention needs the last 128 tokens. @deepseekai_deepseekv41flash_2026]
-#speaker-note[This works because the later layers build their long-range keys and values from the output of layer 20, not from their own input. The paper says encoder and decoder, but both halves only look backwards. This is not the 2017 design.]
+#speaker-note[This works because the later layers build their long-range keys and values from the output of layer 20 rather than from their own input. The paper calls the two halves encoder and decoder, though both are causal (backward-looking), unlike the 2017 encoder-decoder architecture.]
 
 == Looping: use the same layers three times
 #lead(n: 4)[*Whole layers.* The opposite idea: send every token through some layers more than once.]
@@ -177,7 +177,7 @@
   lbl((-2, 1.2), [*longest task solved in its head*], anchor: "west", size: 0.7em)
   hbars((([1 pass], 16, [16 seconds], blue.lighten(50%)), ([3 passes], 37, [37 seconds], blue)), 37, 4.6, h: 0.85, gap: 0.35)
 })
-#key[More work per token without more weights. You pay in speed.]
+#key[More compute per token without extra weights, at the cost of slower generation.]
 #src[Right: time a person would need for the task, solved without writing out any reasoning. Inkling 2 Mini (November 2026), measured by its maker @thinkingmachines_inkling2mini_2026. GLM-5.4 (November 2026) runs 28 of its 78 layers twice. Speeds: @raschka_inkling_2026. Both charts on a research version with variable loops.]
 
 == Will looping become the default?

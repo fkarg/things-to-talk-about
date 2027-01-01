@@ -4,7 +4,7 @@
 #sofar[In decode, one user keeps the memory bus busy, while most of the computing power waits.][Can others use the GPU at the same time?]
 
 == Batching: one trip to memory, many tokens
-#lead[Every pass loads the same weights, no matter who asked. So all users can share each load.]
+#lead[Every forward pass loads the same weights regardless of who sent the request, allowing multiple users to share each load.]
 #fig(s: 92%, {
   let cs = (blue, green, violet, dark)
   let names = ([A], [B], [C], [D])
@@ -22,7 +22,7 @@
   arr((0, -6.7), (23.8, -6.7), c: muted); lbl((23.8, -7.2), [time], anchor: "east", fill: muted)
   bx((0.36, -7.6), 0.62, 0.7, [A], c: blue, solid: true, size: 0.55em); lbl((0.9, -7.6), [one new token for user A], anchor: "west", size: 0.65em)
 })
-#key[Loading the weights takes nearly all the time. So share it.]
+#key[Sharing a single load of the weights across users amortizes the main decode bottleneck.]
 #src[Simplified: every user's own KV cache has to be loaded too, so a pass gets a bit longer with each user.]
 #speaker-note[In one pass the model computes one next token for every user in the batch. The matrix multiplication simply gets four columns instead of one.]
 
@@ -52,7 +52,7 @@
 #speaker-note[vLLM adds paged memory for the caches, so a conversation only takes the space it really uses (Kwon et al. 2023).]
 
 == More users: more output, until bandwidth or memory runs out
-#lead[So is a bigger batch always better? The weights are shared, but the KV caches are not.]
+#lead[Does a larger batch always keep increasing throughput?]
 #fig(s: 84%, {
   let (w, h) = (15.5, 6)
   let sx = scale-fn((1, 2048), w, log: true)
@@ -70,12 +70,12 @@
   lbl((sx(99) + 0.4, sy(2400)), [*with a cache in all 64 layers:* 99 users fit], anchor: "west", size: 0.7em)
   lbl((sx(1) + 0.3, sy(160)), [1 user: about 270], anchor: "west", size: 0.65em, fill: muted)
 })
-#key[All users share one load of the weights. But everyone brings their own KV cache.]
+#key[Shared weights scale well, until per-user KV caches saturate memory capacity or bandwidth.]
 #src[Upper limits, calculated for Qwen3.8-27B (August 2026): 8-bit weights, one B300, 10,000 tokens per conversation, 16-bit caches read in full. Dots: memory is full. The other 48 layers use linear attention. Only decode: reading new prompts needs compute on top.]
-#speaker-note[This is the roofline model. The B300 can do 580 operations in the time it takes to load one byte. A weight needs two, a multiply and an add. So without caches, compute would become the limit at 580 / 2 = 290 users. With real caches, decode usually stays limited by bandwidth. The other 48 layers use linear attention, with a fixed 75 MB per user. That is why the cache sizes from the chapter on long conversations matter so much.]
+#speaker-note[This is the roofline model. The B300 can do 580 operations in the time it takes to load one byte. A weight needs two, a multiply and an add. Without caches, compute would become the limit at 580 / 2 = 290 users. With real caches, decode usually stays limited by bandwidth. The other 48 layers use linear attention, with a fixed 75 MB per user. That is why the cache sizes from the chapter on long conversations matter so much.]
 
 == Separate servers for prefill and decode
-#lead[Reading a long prompt keeps a GPU busy, and everyone else has to wait. So large providers split the work.]
+#lead[Reading a long prompt ties up a GPU and stalls every ongoing answer, which is why large providers split prefill and decode onto separate pools.]
 #fig(s: 90%, {
   let cs = (blue, green, violet)
   let tick(x, y, users) = for (j, u) in users.enumerate() { draw.rect((x, y + 0.42 - j * 0.3), (x + 0.5, y + 0.42 - j * 0.3 - 0.25), fill: cs.at(u), stroke: none) }
@@ -112,9 +112,9 @@
   draw.rect((14, -5.35), (14.5, -5.85), fill: green.lighten(35%), stroke: none); lbl((14.8, -5.6), [reused], anchor: "west")
   draw.rect((18, -5.35), (18.5, -5.85), fill: accent, stroke: none); lbl((18.8, -5.6), [computed], anchor: "west")
 })
-#key[A key or value depends on every token before it. One early change invalidates the rest.]
+#key[Each cached key and value depends on every preceding token and its position, so one early edit invalidates everything after it.]
 #src[First described for the server software SGLang in 2023. @zheng_sglang_2023]
-#speaker-note[The new token at position 4 changes what later tokens see, in every layer after the first. So their old keys and values would be wrong. The API compares from the start and stops at the first difference. Other ways to break the cache: reordering tools, editing old messages, switching models.]
+#speaker-note[Two things break the cache after an early change. First, causal attention means a new token at position 4 changes what every later token attends to in all subsequent layers. Second, RoPE bakes each token's position index directly into its cached key vector—so even inserting or deleting a single token early shifts every later position and invalidates the rest of the keys. The classic footgun is putting `datetime.now()` in the system prompt: one ticking timestamp near the top silently busts the entire prefix cache on every request. Reordering tool definitions, editing earlier messages, or switching models has the same effect.]
 
 == An agent resends everything, at every step
 #lead[Agents need this most: each step sends the whole conversation again.]
@@ -137,4 +137,4 @@
 })
 #key[Twice the steps, four times the tokens. Caching makes the resent ones 20 times cheaper.]
 #src[Each row is one request, each square what one step added. Price ratio: Claude Opus 5.6 (December 2026) @anthropic_pricing_2026]
-#speaker-note[Quadratic, not exponential: n steps send n(n+1)/2 squares. Nothing is remembered on the model's side, so every request contains the whole conversation. A cached token is never quite free: the provider stores its keys and values, and the new tokens still have to read them.]
+#speaker-note[Token volume grows quadratically—n steps resend n(n+1)/2 chunks—because the API is stateless and every turn sends the full history. Cached tokens are never completely free: the provider still stores their keys and values in memory, and new tokens still have to read them.]

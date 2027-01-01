@@ -32,7 +32,7 @@
 })
 #key[Guess, compare, correct. DeepSeek V4.1-Flash did this on 45 trillion tokens.]
 #src[Percentages invented. DeepSeek V4.1-Flash: September 2026 @deepseekai_deepseekv41flash_2026. Where such text comes from: @penedo_fineweb_2024 @teamolmo_olmo_2025]
-#speaker-note[The weights are updated once per large batch, not once per token. The limits here are compute and the links between thousands of chips.]
+#speaker-note[Weights are updated once per large batch rather than after every single token. The bottlenecks here are compute and the links between thousands of chips.]
 
 == Stage 2: from autocomplete to assistant
 #lead[A base model has only learned to continue text.]
@@ -58,7 +58,7 @@
   arr((15.9, 0), (18, 0), w: 2.5pt); lbl((17, -0.7), [learns], size: 0.65em)
   bx((21.2, 0), 6.2, 2.6, [*reward model* \ predicts which answer people would prefer], c: violet, size: 0.75em)
 })
-#key[People compare a limited number of answers. A second model learns their taste.]
+#key[A reward model learns human preferences from a limited set of pairwise comparisons.]
 #src[RLHF: reinforcement learning from human feedback, first half. @ouyang_training_2022]
 
 == Stage 3: then train towards that taste
@@ -70,7 +70,7 @@
   arr((17, -0.6), (6.6, -0.6), c: violet, w: 2.5pt); lbl((11.8, -1.2), [score: 0.8], size: 0.8em)
   arr((20.4, -1.3), (20.4, -3.2), (3.2, -3.2), (3.2, -1.3), c: green, w: 2.5pt); lbl((11.8, -3.8), [make answers with a high score more likely], size: 0.8em)
 })
-#key[No person is needed in this loop. But the result is only as good as the learned taste.]
+#key[Training scales without humans in the loop, though quality is capped by the reward model's taste.]
 #src[RLHF, second half. Invented score. @ouyang_training_2022]
 #speaker-note[DPO (Rafailov 2023) skips the reward model and learns directly from the comparisons. Constitutional AI (Bai 2022) lets an AI judge by written principles instead of most human labels.]
 
@@ -90,8 +90,30 @@
   arr((19, -2.3), (19, -4), (0, -4), (0, -2.2), c: accent, w: 3pt)
   lbl((9.5, -4.6), [next task, slightly better model])
 })
-#key[No person has to grade, so it scales. Works where checking is easy.]
+#key[Automatic graders let practice scale wherever answers can be verified by code or tests.]
 #src[This is reinforcement learning (RL): maths, code, tool use. @shao_deepseekmath_2024 @lambert_tulu_2024 @deepseekai_deepseekr1_2025]
+
+== Reasoning models: thinking in the token stream
+#lead[Automatic practice teaches models to write a scratchpad before answering, spending extra decode tokens on harder problems.]
+#fig({
+  bx((2.4, 2.0), 4.4, 1.5, [*prompt* \ hard bug / proof], c: dark, size: 0.72em)
+  arr((4.7, 2.0), (5.8, 2.0))
+  lbl((12.4, 3.2), [*hidden scratchpad* — hundreds to thousands of decode tokens], size: 0.68em, fill: violet)
+  bx((12.4, 2.0), 13.0, 1.5, [`<think>` try an idea, backtrack, verify ... `</think>`], c: violet, size: 0.72em, dash: "dashed")
+  arr((19.0, 2.0), (20.1, 2.0))
+  bx((22.4, 2.0), 4.4, 1.5, [*answer* \ shown to user], c: green, solid: true, size: 0.72em)
+  draw.line((12.4, 1.15), (12.4, 0.2), stroke: 1.4pt + violet)
+  draw.line((4.2, 0.2), (20.6, 0.2), stroke: 1.4pt + violet)
+  arr((4.2, 0.2), (4.2, -0.5), c: violet, w: 1.4pt)
+  arr((12.4, 0.2), (12.4, -0.5), c: violet, w: 1.4pt)
+  arr((20.6, 0.2), (20.6, -0.5), c: violet, w: 1.4pt)
+  bx((4.2, -1.6), 7.4, 2.0, [*Decode bandwidth* \ every thinking token reads all weights again], c: accent, size: 0.68em)
+  bx((12.4, -1.6), 7.4, 2.0, [*KV cache grows* \ longer traces eat memory and slow attention], c: blue, size: 0.68em)
+  bx((20.6, -1.6), 7.4, 2.0, [*Token bill multiplies* \ you pay output rates for hidden tokens too], c: dark, size: 0.68em)
+})
+#key[Extra thinking happens in the token stream, making fast decode, small KV caches, and speculative decoding even more valuable.]
+#src[Test-time compute via RL-trained reasoning traces: @deepseekai_deepseekr1_2025]
+#speaker-note[Unlike larger weights or looping inside the layers (chapter 4), reasoning models spend extra compute by emitting more tokens before answering. Clients usually collapse or hide the `<think>` block, while the server still decodes every token, stores it in the KV cache, and bills for it.]
 
 == Practising costs more time than learning
 #lead[Stage 4 up close: where does the time go?]
@@ -107,7 +129,7 @@
   lbl((7.6, -0.6), [single attempts: three quarters finish early], anchor: "west", size: 0.72em)
   lbl((w * 0.7 + 0.3, -2.85), [everyone waits for the last one], anchor: "west", size: 0.72em)
 })
-#key[Most of the time goes into running the model and waiting, not into updating it.]
+#key[Running attempts and waiting for the slowest one takes over 70% of the time, far more than updating weights.]
 #src[Bar lengths of the attempts are schematic. Measured with Qwen3-8B and 32B (April 2025) on 16 GPUs: @gao_rose_2026, section 2.2]
 #speaker-note[70 percent is a lower bound. Three quarters of the attempts are done after at most 30 percent of the time. DeepSeek V4.1-Flash avoids the waiting by not training in rounds: it runs nearly all of its RL asynchronously, with up to 380,000 sandboxes at once.]
 
@@ -123,12 +145,12 @@
   }
   bx((21.6, 0), 6.4, 2.6, [*one model* \ learns to imitate all of them], c: violet, solid: true, size: 0.75em)
 })
-#key[Each specialist trains on its own. The last step puts them back together.]
+#key[Separate specialists train on each skill before a final distillation pass merges them into one model.]
 #src[Simplified from the DeepSeek V4 report (April 2026), which merges more than ten specialists @deepseekai_deepseekv4_2026. V4.1-Flash used over 40.]
 #speaker-note[The last step is called distillation. Other labs do it differently. GLM-5 trains one model step by step: examples, reasoning, agents, then general preferences. At the end it learns from its own earlier versions so that it doesn't forget (arXiv 2602.15763).]
 
 == Adapting a model yourself: LoRA
-#lead[Normal fine-tuning changes all weights. LoRA (low-rank adaptation) only trains a small add-on.]
+#lead[Instead of changing every weight, LoRA (low-rank adaptation) freezes the base model and trains a small add-on.]
 #skippable
 #fig({
   bx((1.6, 0), 3.2, 1.3, [input], c: dark, size: 0.8em)
@@ -139,6 +161,6 @@
   draw.circle((19, 0), radius: 0.42, fill: white, stroke: 1.5pt + dark); lbl((19, 0), [*+*], size: 0.85em)
   arr((19.5, 0), (21.2, 0)); bx((23, 0), 3.4, 1.3, [output], c: dark, size: 0.8em)
 })
-#key[Enough for a style, a format or one kind of task. Too small for a lot of new knowledge.]
+#key[A small adapter handles a new style, format, or narrow task well, while broad new knowledge still needs full training.]
 #src[Heights not to scale: the add-on has 0.3% of the weights. Calculated for the MLPs of Qwen3.8-27B (August 2026) with a common size, rank 16. When it is enough: @thinkingmachines_lora_2025. Idea: @hu_lora_2021, limits: @biderman_lora_2024]
 #speaker-note[The add-on sits inside the layers, one small pair of matrices per large matrix. Here: 64 layers x 3 matrices x 16 x (5,120 + 17,408) = 69 million. With 4-bit weights (QLoRA, Dettmers 2023) this works on a single GPU. On small and medium datasets it matches full fine-tuning.]

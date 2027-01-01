@@ -4,7 +4,7 @@
 #sofar[In a batch, many users share each load of the weights. But everyone still gets only one token per pass.][Can one user get several?]
 
 == Speculative decoding: guess, then check at once
-#lead[Batching makes a pass useful for more users. Guessing makes it more useful for *one* user.]
+#lead[Batching amortizes weight loading across users; speculative decoding amortizes it across multiple tokens for a single user.]
 #fig({
   let toks = ("the", "cat", "sat", "on", "my", "bed")
   let x(i) = 7.2 + i * 2.75
@@ -21,9 +21,9 @@
   }
   lbl((x(1.5), -1.4), [4 guesses confirmed], size: 0.7em); lbl((x(4), -1.4), [corrected], size: 0.7em); lbl((x(5), -1.4), [dropped], size: 0.7em, fill: muted)
 })
-#key[Five tokens from one pass of the big model. A bad guess costs time, not quality.]
+#key[One pass of the big model produces five tokens here, and wrong guesses only waste compute without changing the output distribution.]
 #src[Invented example @leviathan_fast_2022]
-#speaker-note[Why the result stays the same: for every position the big model has its own probability p, the drafter had q. A guess is kept with probability min(1, p/q). A rejected one is replaced by a sample from what is left of p after subtracting q. Together that gives exactly p. At temperature 0: keep the guess if it is the big model's top choice. Some engines also offer looser checks, and those do change the output.]
+#speaker-note[Why the output distribution stays exact: the drafter proposes a sequence of k tokens from its distribution q, and the target model computes its own distributions p for all k+1 positions in one parallel pass. Walking left to right, each drafted token x is accepted with probability min(1, p(x)/q(x)). At the first rejection, that token and everything after it are discarded, and a replacement is sampled from the normalized residual distribution norm(max(0, p - q)). If all k guesses pass, the target model also emits one bonus token from p at position k+1. This guarantees every emitted token follows p exactly. At temperature 0, the rule simplifies to keeping a guess iff it matches argmax p. Some engines also offer lossy acceptance thresholds, which do alter the output.]
 
 == Passes go to the tokens that are hard to predict
 #lead[What does this do to a longer text? After `for (int i =`, almost everyone can guess `0`. The name of the next variable is a real decision.]
@@ -46,12 +46,12 @@
   draw.rect((0, -3.6), (0.45, -4.05), fill: accent, stroke: none); lbl((0.7, -3.82), [decided by the big model], anchor: "west", size: 0.75em)
   lbl((25, -3.4), [22 tokens: *5 passes instead of 22*], anchor: "east", size: 0.9em)
 })
-#key[The big model spends its steps on real decisions. The obvious tokens ride along.]
+#key[The big model only spends a full pass on hard-to-predict tokens, while predictable boilerplate is verified in bulk.]
 #src[Invented example. How uncertain the next token is, is called its entropy.]
 #speaker-note[The computing per token doesn't shrink: every token still goes through the big model once, plus the rejected guesses. What shrinks is the number of steps one after another. In the last pass all guesses were right, so the big model would add one more token of its own.]
 
 == Predictable text gains the most
-#lead[So the gain depends on the text: how much of it can be guessed?]
+#lead[Speedup depends directly on how predictable the output is.]
 #fig({
   let rows = (([answers from documents], 5.87, [1.6x]), ([code], 5.58, [1.6x]), ([maths], 5.41, [1.6x]), ([summaries], 4.85, [1.4x]), ([creative writing], 3.66, [1.1x]), ([roleplay], 3.33, [1.0x]))
   lbl((0, 1.4), [*tokens per round,* 16 guesses each], anchor: "west", size: 0.75em); lbl((17.5, 1.4), [*how much faster?*], size: 0.75em)
@@ -60,10 +60,10 @@
 })
 #key[In roleplay, 3 tokens per round only just pay for checking 16 guesses.]
 #src[Qwen3.6-35B-A3B (April 2026) with DFlash, one request. With experts, checking costs more than usual, since each guess can need other experts. Measured by Meta in November 2026 @wang_hybridspec_2026, table 1]
-#speaker-note[Choosing the number of guesses adaptively helps: roleplay then gains 1.4x and code 2x.]
+#speaker-note[On a Mixture-of-Experts model, verifying k guesses is more expensive than on a dense model: each drafted token can route to different experts, so the target model has to load the union of all activated experts instead of reusing one fixed weight set. Choosing the draft length adaptively helps: roleplay then reaches 1.4x and code 2x.]
 
 == Checking 12 tokens costs little more than writing 1
-#lead[Why is it so cheap to let tokens ride along? The weights have to be loaded only once for all of them.]
+#lead[Verifying a dozen drafted tokens barely takes longer than generating one because the weights are loaded only once.]
 #fig({
   let k = 0.29
   let block(x, y, ms, c, t) = { draw.rect((x * k, y - 0.55), ((x + ms) * k - 0.04, y + 0.55), fill: c, stroke: none); if t != none { lbl(((x + ms / 2) * k, y), text(fill: white, t), size: 0.68em) } }
@@ -78,12 +78,12 @@
   lbl((34 * k, -0.8), [*20 ms* for 5.2 tokens on average], anchor: "west", size: 0.9em)
   draw.rect((17.4, -2.3), (17.8, -2.7), fill: green, stroke: none); lbl((18.1, -2.5), [one finished token], anchor: "west", size: 0.7em)
 })
-#key[Checking a token takes as much computing as writing it. What it saves is the loading.]
+#key[Verification does the same math per token as normal decoding, but amortizes the weight load across the whole draft.]
 #src[Measured: Qwen3.8-27B (August 2026), one request on an H200 (2024). Drafter: DFlash 2, explained soon. 12 = 11 guesses and the last known token. Including prompt processing: 3.3x faster. @wan_uno_2026, tables 2 and 3]
 #speaker-note[The authors sell a competing drafter, DFlash 2 is one of their baselines. Eleven guesses plus the last known token make twelve.]
 
 == Under load, only the safest guesses pay off
-#lead[With many users, the loading is already shared. Then computing starts to count.]
+#lead[When many users already share each weight load, the extra compute from verifying guesses becomes noticeable.]
 #fig(s: 90%, {
   let groups = (([1 request], 15.08, 1.99, 18.13, [11 guesses], [3.3x]), ([8 requests], 16.49, 2.14, 19.84, [7 guesses], [2.6x]), ([32 requests], 18.78, 2.61, 28.18, [4 guesses], [1.7x]))
   let k = 0.155
@@ -98,9 +98,9 @@
   draw.line((0.4, 0), (20.5, 0), stroke: 1pt + muted)
   for (i, (c, t)) in ((luma(170), [normal pass]), (dark, [guess]), (accent, [check, and *tokens gained*])).enumerate() { draw.rect((21.2, 4 - i * 0.8), (21.65, 3.55 - i * 0.8), fill: c, stroke: none); lbl((21.9, 3.78 - i * 0.8), t, anchor: "west", size: 0.7em) }
 })
-#key[So busy servers guess fewer tokens, and only the likely ones.]
+#key[Under heavy load, servers shorten the draft length and verify only high-confidence guesses.]
 #src[Time per round. A normal pass gains 1 token per request. Speedups include everything around the rounds. Same model and drafter as before. Checking 4 guesses for 32 users means 160 tokens per pass instead of 32, so computing takes longer. @wan_uno_2026, tables 2 and 3. Checking only likely guesses: @cheng_dspark_2026]
-#speaker-note[With one request, checking 11 extra tokens adds 3 ms. With 32 requests, checking only 4 extra tokens each adds 9 ms. So good servers shorten the guess under load, and some switch it off. On mixture-of-experts models checking costs more, since each guess may need other experts, but in DICE Nemotron 3.5 Super still gained about 2x at 64 requests.]
+#speaker-note[With one request, checking 11 extra tokens adds 3 ms; with 32 requests, checking just 4 extra tokens per request adds 9 ms. Production servers therefore shrink the draft length under load or disable speculation at high batch sizes. On MoE models, verification also increases memory traffic whenever drafted tokens route to different experts, though at large batch sizes most experts are already loaded across the batch—in DICE, Nemotron 3.5 Super still gained about 2x at 64 requests.]
 
 == Finishing sooner also keeps the server emptier
 #lead[Tests like the last one fix the number of users. In real use, requests simply arrive, and faster ones are gone sooner.]
@@ -119,7 +119,7 @@
   panel(0, [*Without guessing:* every answer takes 6 s], 6, luma(120), 8)
   panel(13.5, [*With guessing, 3x faster:* 2 s], 2, accent, 8)
 })
-#key[Same requests, a third as many at once. So guessing helps to avoid the load where it stops paying off.]
+#key[Faster completion cuts the number of concurrent requests in flight, keeping the server in the lower-load regime where speculation pays off.]
 #src[Invented example: one new request per second, each bar is one answer. Requests at once #sym.eq arrivals per second × seconds per answer (Little's law).]
 #speaker-note[It also works the other way round: a smaller batch makes each pass a little faster, and the guesses longer. The limit: if there are always more requests waiting than fit, the batch stays full, and guessing has to pay off at that load. Then the provider needs more GPUs anyway.]
 
@@ -156,11 +156,12 @@
   for (i, (n, v, s, l, c)) in rows.enumerate() { lbl((20, -i * 1.35), l, size: 0.8em) }
   lbl((0, -6.6), [#text(fill: blue)[■] one after another #std.h(1em) #text(fill: accent)[■] a whole block at once], anchor: "west", size: 0.7em)
 })
-#key[All of them give about 2x alone. The load matters more than the method.]
+#key[Every method delivers roughly 2x for a single request, and concurrency dominates the speedup far more than the choice of drafter.]
 #src[Same model, engine and hardware: Qwen3.8-27B (August 2026) on 4 H200s. A different test than the one with 3.3x: longer answers, temperature 1. MTP was only measured with one request. @zeng_speculative_2026]
 #speaker-note[DICE's authors propose their own method on top of EAGLE-4. The drafters were trained on different data. When another group retrained all methods on the same data, the gap between best and worst shrank from 4.6 to 1.5 (arXiv 2610.24993). This test uses temperature 1 and long outputs, so the numbers are lower than on the other slides, which use temperature 0 and at most 256 tokens.]
 
 == Two drafters together: copy what stays, guess what is new
+#skippable
 #lead[When code is edited, most of the file stays the same. That part can simply be copied.]
 #fig({
   let sy(v) = v * 0.62
@@ -180,7 +181,8 @@
 #speaker-note[Other combinations. 4-bit models: works, 2x to 3x on top for Beam in NVFP4 with DFlash 2. Prefix caching: independent, one saves prefill, the other decode. Separate prefill servers: works. Big batches: the gain shrinks, see the slide on load.]
 
 == Guessing in levels: the gains add up, but don't multiply
-#lead[A drafter is a model too. So it can have a drafter of its own.]
+#skippable
+#lead[Because a drafter is just another model, you can put an even smaller drafter in front of it.]
 #fig(s: 94%, {
   let toks = ("if", "x", "in", "seen", ":", "return", "cache", "[", "key", "]")
   // How far each level gets: 4 accepted by the middle, then corrected, and so on.
@@ -202,7 +204,8 @@
 #speaker-note[Simplified: in reality everything after a wrong guess is dropped and guessed again. A middle level helps if it is much cheaper than the big model and its guesses are accepted much more often than those of the smallest one. The gains don't multiply, because all levels guess the same easy tokens. VIA-SD uses a slimmed-down path through the big model as the middle level, and accepts some guesses without the big model, so its output can differ slightly. ECHO checks after layer 6, 12 and 32: the extra level caused 19 percent more full checks. I found no test on a large model of 2026.]
 
 == The drafter doesn't have to share the GPU
-#lead[So far, the big model waits while the drafter works. But guessing can also run on another GPU, or on the CPU.]
+#skippable
+#lead[Until now, the big model has waited while the drafter runs; alternatively, drafting can overlap on a second GPU or the CPU.]
 #fig(s: 92%, {
   let bl(x, y, w, c, t) = { draw.rect((x, y - 0.5), (x + w - 0.08, y + 0.5), fill: c, stroke: none); lbl((x + w / 2, y), text(fill: white, t), size: 0.68em) }
   let res(y, t) = lbl((22.4, y), t, anchor: "west", size: 0.85em)
@@ -216,6 +219,6 @@
   lbl((22.4, -0.4), [#text(size: 1.25em)[*3.8x*] second GPU], anchor: "west", size: 0.68em); lbl((22.4, -1.5), [#text(size: 1.25em)[*3.5x*] CPU], anchor: "west", size: 0.68em)
   arr((3.2, -2.6), (21.7, -2.6), c: muted); lbl((21.7, -3.05), [time], anchor: "east", size: 0.65em, fill: muted)
 })
-#key[A second GPU adds 12%. The CPU only 3%, but it comes for free.]
+#key[Offloading the drafter to a second GPU adds 12% speed, while running it on an idle CPU adds 3% at no extra hardware cost.]
 #src[Block lengths schematic. The drafter doesn't know the result yet, so it prepares guesses for several possible outcomes. Gemma 4 26B-A4B (April 2026), one request, on H100s (2022). Measured by IBM in November 2026 @hersche_papaspec_2026, table 4. Similar idea: @kumar_ssd_2026]
 #speaker-note[There is little to gain here because the drafter is already fast: if it needs 2 of 20 ms, hiding it saves at most about 10 percent. The time hidden behind the check can also go into better guesses. That is where part of the gain comes from: the drafter runs some of its layers several times. On the CPU there is less time for that, so fewer outcomes are prepared: they contain the right one 54 instead of 85 percent of the time.]

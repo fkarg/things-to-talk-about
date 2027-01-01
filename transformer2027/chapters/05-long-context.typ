@@ -20,11 +20,11 @@
   draw.rect((4 * s - 0.06, -4 * s + 0.06), (8 * s, -8 * s), stroke: 2pt + dark)
   arr((5.4, -2.8), (7.6, -2.8), c: accent, w: 1.6pt)
   bx((9.7, -2.8), 3.8, 3, [small, fast \ memory \ on the chip], c: green, size: 0.75em)
-  lbl((9.7, -5.1), [keep a running sum, \ drop the tile], size: 0.65em, fill: muted)
+  lbl((9.7, -5.1), [keep running totals, \ drop the tile], size: 0.65em, fill: muted)
 })
-#key[Not an approximation. Every score is still computed, but the table is never stored.]
+#key[Exact attention: every score is still computed, but the full score matrix never hits GPU memory.]
 #src[For 100,000 tokens the table would take 20 GB per head (16-bit). First version 2022 @dao_flashattention_2022, version 4 for the B200 in March 2026 @zadouri_flashattention4_2026]
-#speaker-note[It saves memory traffic, not arithmetic: twice the tokens is still four times the scores. FlashAttention-4 (March 2026) reaches up to 1,613 trillion 16-bit operations per second on a B200, 71 percent of the peak. It was needed because the B200 doubled matrix multiplication, but not the softmax and on-chip bandwidth, so those became the bottleneck. NVIDIA's own library is about as fast by now.]
+#speaker-note[It saves HBM bandwidth rather than FLOPs: doubling the sequence length still quadruples the number of scores. FlashAttention-4 (March 2026) reaches up to 1,613 trillion 16-bit operations per second on a B200, 71 percent of peak. It was needed because the B200 doubled matrix-multiply throughput while leaving exponential/softmax units and on-chip shared-memory bandwidth behind, turning them into the bottleneck. NVIDIA's own library is about as fast by now.]
 
 == Sparse attention: an index over the past
 #lead(n: 5)[*Attention.* FlashAttention moves less data, but still computes every score. Sparse attention skips most of them.]
@@ -60,9 +60,9 @@
   lbl((4.7, 1.8), [*Normal attention* \ keeps every token], anchor: "east", size: 0.8em)
   lbl((4.7, -2), [*Linear attention* \ keeps one table \ and updates it], anchor: "east", size: 0.8em)
 })
-#key[At 512 tokens it is a tie. From there on, the table is always smaller.]
+#key[Past 512 tokens, the fixed-size state table is always smaller than a KV cache.]
 #src[Memory of a single layer in Qwen4-35B, 16-bit, calculated from its config. Drawn sizes are not to scale. "Linear": the total work grows in step with the text, not with its square. @yang_gated_2024]
-#speaker-note[Normal: 2 key/value heads x 256 numbers x 2 (key and value) x 2 bytes = 2 kB per token. Gated DeltaNet: 32 heads, each with a table of 128 x 128 numbers = 1 MB, for any length.]
+#speaker-note[Normal: 2 key/value heads x 256 numbers x 2 (key and value) x 2 bytes = 2 kB per token. Gated DeltaNet: 32 heads, each with a table of 128 x 128 numbers x 2 bytes = 1 MB, regardless of length. One serving catch: a standard KV cache can be sliced at any token boundary for prefix caching, whereas a recurrent fixed-size table overwrites itself in place and must be snapshotted at checkpoints if you want to reuse a prefix mid-conversation.]
 
 == How linear attention works: write into a table, then ask it
 #lead(n: 5)[*Attention.* The idea stays the same: a query looks for a matching key and gets its value. Only the storage is different.]
@@ -76,7 +76,7 @@
   arr((14.1, -0.65), (17.6, -0.65), c: blue, w: 2.5pt); lbl((15.9, -1.2), [*3*], size: 0.9em)
   bx((20.8, 0), 6.2, 2.4, ["How old is the cat?"], c: accent, size: 0.85em); lbl((20.8, 1.8), [query], size: 0.7em, fill: muted)
 })
-#key[After writing, the tokens themselves are thrown away. Only the table remains.]
+#key[Once a token is written into the table, the token itself is discarded.]
 #src[Simplified. A real table has no named rows: keys, values and queries are vectors, and all facts are stored on top of each other in one grid of numbers. @yang_gated_2024]
 #speaker-note[Normal attention keeps a separate key and value for each token and compares the query with all of them. Here, key times value (an outer product) is added into a matrix, and reading is a multiplication of that matrix with the query. Each head has its own table.]
 
@@ -97,7 +97,7 @@
   arr((13, -3), (17.6, -3), w: 2pt); lbl((15.3, -2.45), [2. from 2.7 go], size: 0.68em); lbl((15.3, -3.5), [90% of the way to 4], size: 0.68em)
   tab(18, -3, [3.87], [7.2], accent, pale); lbl((20.4, -4.6), [*nearly right*], size: 0.75em)
 })
-#key[New facts replace old ones. The price: facts nobody mentions slowly fade.]
+#key[New facts overwrite old ones, at the cost of unmentioned facts slowly fading.]
 #src[Invented numbers. *Gated:* for every token, the model decides how much to fade and how strongly to write. *Delta:* it writes only the difference to what is already stored. @yang_gated_2024 @qiu_design_2026]
 #speaker-note[As code: table *= fade; error = new_value - table[key]; table[key] += strength * error. In Qwen4-35B a key is a vector of 128 numbers, and similar keys blur into each other. Kimi K3.1 Pro uses a close relative in 69 of its 93 layers.]
 
@@ -119,12 +119,12 @@
     lbl((3.6, y), strong(n), anchor: "east", size: 0.72em); bx((7.8, y), 7.4, 0.8, a, c: c, size: 0.68em); bx((16, y), 7.4, 0.8, b, c: c, solid: true, size: 0.68em)
   }
 })
-#key[A table of fixed size replaces the KV cache. But an old value only goes away by fading.]
+#key[Like DeltaNet, Mamba uses a fixed-size state table, but old entries only clear through global decay.]
 #src[Same invented numbers as before: fade × 0.9. Real models learn the fading anew for every token. Mamba-2 (2024), after @yang_gated_2024. Memory calculated from the config @nvidia_nemotron35_2026, 16-bit.]
 #speaker-note[To replace the cat's age completely, Mamba has to fade strongly, and then the dog's age fades as well: the decay applies to the whole table of a head. Gated DeltaNet can correct one entry. Nemotron: Mamba state 128 heads x 64 x 128 numbers x 2 bytes = 2.1 MB per layer. Attention: 2 key/value heads x 128 x 2 x 2 bytes = 1 kB per token and layer.]
 
 == Qwen4: three layers summarise, the fourth looks up
-#lead(n: 5)[*Attention.* The small table forgets details, and sparse attention needs a lot of memory. So Qwen4 mixes them.]
+#lead(n: 5)[*Attention.* Fixed-size tables lose fine detail while sparse attention still needs a growing cache, so Qwen4 combines both.]
 #fig(s: 85%, {
   for i in range(40) {
     draw.rect((i * 0.6, 6.2), (i * 0.6 + 0.5, 6.9), stroke: none, fill: if calc.rem(i, 4) == 3 { accent } else { blue })
@@ -140,8 +140,9 @@
   lbl((w + 0.3, sy(20)), [*10 attention layers:* 21 GB], anchor: "west")
   lbl((w + 0.3, sy(0.0315)), [*30 DeltaNet layers:* 0.03 GB], anchor: "west")
 })
-#key[Three quarters of the layers need almost no memory. The rest keep every token.]
+#key["Attention is All You Need"—in Qwen4, only a quarter of the layers still use standard attention.]
 #src[Qwen4-35B (December 2026), at 1 million tokens. Calculated from its config, 16-bit numbers. @yang_gated_2024 @qwen_qwen4_2026]
+#speaker-note[At 1M tokens, the 30 DeltaNet layers hold ~30 MB combined while the 10 sparse-attention layers take 21 GB—four times less than an all-attention 40-layer model at 86 GB.]
 
 == RWKV: what if no layer keeps the tokens?
 #skippable
@@ -197,7 +198,7 @@
   lbl((x + 5, -1.1), [576 numbers stored], size: 0.65em)
   lbl((x + 5, -2.3), [*57x smaller* in GLM-5.4 (November 2026)], size: 0.85em)
 })
-#key[Fewer numbers per token and layer. The queries stay as they are.]
+#key[Fewer stored numbers per token and layer while keeping the full set of query heads.]
 #src[Compared with one key and value per query head. Calculated from the config files. @ainslie_gqa_2023 @deepseekai_deepseekv2_2024]
 #speaker-note[MLA rebuilds full keys and values from the compressed vector when they are needed, so it trades compute for memory. GLM: 64 heads x 256 numbers x 2 = 32,768, stored as 512 plus 64 for the position.]
 
@@ -254,7 +255,7 @@
     ([Smaller, shared KV cache], (0, -1, -1)), ([Lookup table for names], (0, 0, -1)), ([Four residual streams], (0, 1, 0)),
     ([Looping], (1, 1, -1)),
   )
-  let notes = ([], [needs an indexer], [forgets details], [], [uses ordinary RAM], [better model], [fewer weights, not less cache])
+  let notes = ([], [needs an indexer], [forgets details], [], [uses ordinary RAM], [better model], [fewer weights, same KV cache])
   for (j, c) in ([Compute], [Bandwidth], [GPU memory]).enumerate() { lbl((10.6 + j * 4, 1.1), strong(c), size: 0.75em) }
   for (i, (name, vs)) in rows.enumerate() {
     let y = -i * 1.15
@@ -268,5 +269,5 @@
   }
 })
 #v(0.5em)
-#key[Most of them save bandwidth, because decode waits for it.]
-#src[Own summary. Empty: little or no change. Compared with a model of similar quality without the technique]
+#key[Most of these techniques target memory bandwidth, because decode is bandwidth-bound.]
+#src[Own summary. Empty: little or no change. Compared with a model of similar quality without the technique.]

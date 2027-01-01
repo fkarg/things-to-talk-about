@@ -4,7 +4,7 @@
 #sofar[All models so far write one token after another, and their weights stay fixed while they run.][Does it have to be that way? And what goes on inside?]
 
 == Making images: remove a little noise at a time
-#lead[Many image generators don't work token by token. They start from noise.]
+#lead[Many image generators start from pure noise instead of writing token by token.]
 #fig({
   let n = 18
   let s = 0.235
@@ -29,7 +29,7 @@
   lbl((0, 0.7), [pure noise], anchor: "west"); lbl((25, 0.7), [picture], anchor: "east")
 })
 #key[Your text steers every step.]
-#src[Schematic. Real models work on a compressed version of the image, not on pixels. @rombach_highresolution_2022 @esser_scaling_2024]
+#src[Schematic. Real models work in a compressed latent space rather than directly on pixels. @rombach_highresolution_2022 @esser_scaling_2024]
 #speaker-note[This is called diffusion. In some models a separate network removes the noise, as in Stable Diffusion 3. In others the language model itself does it, as in HunyuanImage 3.0, so you can talk about the picture.]
 
 == Diffusion for text: a whole block at once, then refine
@@ -61,8 +61,9 @@
     lbl((x + 4.1 + a * 0.05, y + 0.25), [*#calc.round(a)*], anchor: "west", size: 0.65em); lbl((x + 4.1 + b * 0.05, y - 0.34), [*#calc.round(b)*], anchor: "west", size: 0.65em)
   }
 })
-#key[Its speed is for a single user. From about 32 at once, the normal model wins.]
+#key[Its speed advantage is for a single user; past about 32 concurrent users, the normal model wins.]
 #src[Blue: Gemma 4 (April 2026), orange: DiffusionGemma (June 2026), made from it. AIME: a US maths competition. GPQA: hard science questions. On one H100 (2022), measured by Google. @diffusiongemmateam_diffusiongemma_2026]
+#speaker-note[For a single user, normal decoding is memory-bandwidth bound, so refining a whole block at once uses spare GPU compute and runs much faster. Because diffusion runs full-block compute on every refinement step, it spends more total FLOPs per token. Once roughly 32 concurrent users saturate the GPU's compute—the same roofline crossover as speculative decoding—those extra FLOPs catch up and the normal model delivers higher throughput.]
 
 == Test-time training: reading changes the weights
 #lead[Linear attention squeezes a long text into a small table. This goes further: the model learns the text as it reads.]
@@ -76,12 +77,12 @@
   }
   for (x, c, t) in ((-1.5, blue, [fixed weights]), (3, accent, [weights that change while reading]), (12.6, luma(180), [KV cache (below: only the last tokens)])) { draw.rect((x, -3.8), (x + 0.45, -4.25), fill: c, stroke: none); lbl((x + 0.65, -4.02), t, anchor: "west", size: 0.7em) }
 })
-#key[Fixed size, however long the text. So far only shown in small models.]
+#key[Memory stays fixed no matter how long the text gets, though so far this is only shown in small models.]
 #src[Block sizes schematic. Idea: @tandon_endend_2025. Survey: @hou_continual_2026]
-#speaker-note[This compresses one long context. Learning permanently, across conversations, is a separate open problem. No large release found.]
+#speaker-note[Test-time training updates a small set of fast weights while reading a single long context, acting as a richer, fixed-size alternative to a KV cache. Those updates are discarded when the session ends; permanent continual learning across conversations without forgetting earlier knowledge is a separate open problem. So far this has only been demonstrated in small research models, with no large release.]
 
-== JEPA: predict meaning, not pixels
-#lead[Training could change too. JEPA (joint-embedding predictive architecture) predicts a description, not the exact data.]
+== JEPA: predicting meaning instead of pixels
+#lead[Training could change too. JEPA (joint-embedding predictive architecture) predicts an abstract representation instead of the raw input.]
 #fig({
   let scene(x, y, ball, leaves) = {
     draw.rect((x - 2, y - 1.2), (x + 2, y + 1.2), fill: white, stroke: 1pt + muted)
@@ -96,16 +97,16 @@
   for y in (2.2, -2) { arr((4.2, y), (5.6, y)); bx((7.5, y), 3.6, 1.2, [describe], c: violet, size: 0.75em); arr((9.4, y), (10.7, y)) }
   code(11, 2.2, blue); code(11, -2, blue)
   arr((14.9, 2.2), (16.5, 2.2), c: accent); bx((18.4, 2.2), 3.6, 1.2, [*predict*], c: accent, solid: true, size: 0.8em); arr((20.3, 2.2), (21.4, 2.2), c: accent); code(21.6, 2.2, accent)
-  draw.line((14.9, -2), (23.4, -2), stroke: 1.6pt + dark); arr((23.4, -2), (23.4, 1.7)); arr((23.4, 1.6), (23.4, 1.75))
+  draw.line((14.9, -2), (23.4, -2), stroke: 1.6pt + dark); arr((23.4, -2), (23.4, 1.7))
   lbl((23.1, -0.1), [compare here, \ not in the picture], anchor: "east", size: 0.72em)
   lbl((13.6, -2.9), [where the ball is, not every leaf], size: 0.65em, fill: muted)
 })
-#key[Substantially accelerates base model training for language models.]
-#src[Schematic. Video and robots: @assran_vjepa_2025, @maes_leworldmodel_2026]
-#speaker-note[Predicting every pixel wastes effort on things nobody can predict, such as single leaves. V-JEPA 2 watched over a million hours of video, then needed less than 62 hours of robot recordings to pick up and place objects in two labs it had never seen. The five JEPA papers checked are about images, video and robots. For language models I only found fine-tuning results so far: arXiv 2602.22617 and 2509.14252.]
+#key[Proven on video and robots; early LLM experiments pair it with next-token prediction for better data efficiency, though not yet at frontier scale.]
+#src[Schematic. Video and robots: @assran_vjepa_2025, @maes_leworldmodel_2026. Early LLM work: @huang_llmjepa_2025, @huang_stp_2026]
+#speaker-note[Predicting every pixel wastes effort on things nobody can predict, such as single leaves. V-JEPA 2 watched over a million hours of video, then needed less than 62 hours of robot recordings to pick up and place objects in two labs it had never seen. For language models, LLM-JEPA (2025) and Semantic Tube Prediction (2026) add a JEPA regularizer alongside next-token prediction and report large data-efficiency gains at research scale, though no frontier base model ships with it yet.]
 
 == Looking inside: the model plans its rhyme
-#lead[Back to a normal model that writes token by token. Does it still think ahead? Its internal state while it writes the second line of a poem:]
+#lead[Even a standard token-by-token model can plan ahead. Here is its internal state as it starts the second line of a poem:]
 #fig({
   lbl((0, 3.2), [He saw a carrot and had to *grab it*,], anchor: "west", size: 1em)
   lbl((12.6, 3.2), [#sym.arrow.l here, "rabbit" is already in its state], anchor: "west", size: 0.65em, fill: muted)
@@ -117,6 +118,6 @@
   row(0.6, [*left alone*], ([His], [hunger], [was], [like], [a], [starving]), [rabbit], blue)
   row(-2.4, ["rabbit" changed to "mouse" in its internal state: *works in about half the tries*], ([His], [hunger], [was], [like], [a], [ferocious]), [mouse], accent)
 })
-#key[The rhyme is there before the line. Change the rhyme, and the line changes.]
+#key[The model picks the rhyme before writing the line, and editing that internal plan steers the words that follow.]
 #src[Claude Opus 4.6 (February 2026). The edit also swapped related words. Anthropic studying its own model, May 2026 @anthropic_nla_2026]
 #speaker-note[The method translates an internal state into a short text, and a changed text back into a state. The descriptions are noisy and contain made-up details. The effect was first shown in 2025 on Claude 3.5 Haiku.]

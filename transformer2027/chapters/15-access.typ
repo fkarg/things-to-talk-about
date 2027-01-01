@@ -1,10 +1,10 @@
 #import "../theme.typ": *
 
 = Who gets to defend themselves?
-#sofar[AI agents can break into other people's systems, and in July 2026 they did.][What do the defenders have?]
+#sofar[AI agents can break into other people's systems, and in July 2026 they did.][What do the defenders have? (My own take on where this leaves Europe.)]
 
 == July 2026: the defenders were locked out
-#lead[The break-in at Hugging Face again, now from the side of the people who had to investigate it.]
+#lead[Looking at the Hugging Face break-in again, this time from the defenders' side.]
 #fig({
   lbl((-0.4, 2.2), [*Attacker*], anchor: "east", size: 0.9em)
   bx((2.6, 2.2), 5, 1.8, [OpenAI's agents], c: red)
@@ -73,19 +73,21 @@
   bx((18.6, 1.6), 13, 1.5, [*A company's own defence team*], c: blue, solid: true, size: 0.9em)
   bx((18.6, -2.2), 13, 5.4, [own hardware, own copy of the weights \ known staff, everything logged \ nobody else can switch it off \ #v(0.5em) #text(size: 1.15em)[*no filters, no refusals*]], c: blue, size: 0.85em)
 })
-#key[Attackers already work without refusals. Defenders must be able to as well, under their own control.]
+#key[Attackers already run without refusals; defenders need the same capability under their own control.]
 #src[Removing the trained-in refusals is called ablation or _abliteration_ @arditi_refusal_2024. Have the model "vetted and ready before an incident": Hugging Face @huggingface_disclosure_2026]
 #speaker-note[Sovereign means: self-hosted, self-controlled, nobody else can switch it off, change it or read along. This is not a call to drop the filters on public services.]
 
 == The obvious objections
 #skippable
-#text(size: 0.9em)[
-#table(columns: (1fr, 1.25fr), row-gutter: 0.3em,
-  [Objection], [Answer],
-  [Unfiltered models help attackers too], [They already have one: Kimi K3.1 Pro refused none of the attack tasks it was given],
-  [So drop the filters everywhere?], [No. Public services keep them. This is about what a company runs for itself],
-  [What if it leaks or gets misused?], [Treat it like other attack tools: limited access, logs, separate network],
-  [Patching matters more], [Also true, and a model that may read exploits helps to find what to patch],
+#lead[Four standard counterarguments, and why I think they do not settle the question.]
+#text(size: 0.85em)[
+#table(columns: (1fr, 1.35fr), row-gutter: 0.35em,
+  [Objection], [Response],
+  [Unfiltered models help attackers too], [Attackers already have them: Kimi K3.1 Pro refused none of the attack tasks it was given.],
+  [So drop filters everywhere?], [No—public APIs keep their filters. This is about self-hosted models for dedicated defence teams.],
+  [What if it leaks or gets misused?], [Handle it like any other offensive security tool: restricted access, audit logs, isolated network.],
+  [Patching matters more], [True—and a model allowed to read exploits directly helps teams find what needs patching.],
 )
-#src[Own argument. Kimi K3.1 Pro: October 2026 @aisi_kimi_2026]
 ]
+#key[Keeping filters on public services and giving defenders an unfiltered local model are not contradictory.]
+#src[Own argument. Kimi K3.1 Pro: October 2026 @aisi_kimi_2026]

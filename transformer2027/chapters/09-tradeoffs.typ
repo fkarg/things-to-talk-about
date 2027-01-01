@@ -36,7 +36,7 @@
     lbl((x + 0.6, y + 0.05), strong(v), anchor: "west", size: 0.85em); lbl((x + 0.6, y - 0.4), t, anchor: "north-west", size: 0.56em)
   }
 })
-#key[Batch size moves you along a curve. Hardware and setup move it.]
+#key[Batch size trades per-user speed for throughput along a curve, while better hardware and serving setups shift the whole curve outward.]
 #src[DeepSeek V4.1-Flash (September 2026) in FP4 with DSpark. Coding agents, many of them waiting for tools at any moment. Prefill GPUs count too. InferenceX, November and December 2026 @semianalysis_inferencex_2026. Limits: calculated, without guessing, after @alderson_economics_2026]
 #speaker-note[GB300 is the B300 in a server with NVIDIA's own CPU. Both axes are logarithmic: every line is ten times the one before. Numbers at the dots: agents per GPU. At 200 tokens per second the values are read between two points.
 Points: 4 GB300s with vLLM; GB300 racks with TileRT (up to 9,400 agents) and SGLang, 30 to 56 GPUs; Rubin with vLLM, 14 to 44 GPUs. The violet and green curves connect setups of different size, each tuned for its point. InferenceX normally divides by the decode GPUs only, here all GPUs count.
@@ -81,8 +81,8 @@ Why is one user so far below the limit? SemiAnalysis blames latency: a pass cons
 #key[A GPU costs the same whether it works or waits.]
 #src[Invented usage. Each square is one hour, each colour one user.]
 
-== Local AI is built for one user, not for a swarm
-#lead[Your own GPU idles most of the day. Then you start 32 agents at once.]
+== Local setups are tuned for one user at a time
+#lead[A personal GPU sits idle most of the day, until you launch 32 agents at once.]
 #fig(s: 92%, {
   let (cq, cb, ct) = (6.4, 13.2, 23.6)
   let head(x, a, b, anchor) = { lbl((x, 2.5), strong(a), size: 0.78em, anchor: anchor); lbl((x, 1.85), b, size: 0.6em, fill: muted, anchor: anchor) }
@@ -100,14 +100,14 @@ Why is one user so far below the limit? SemiAnalysis blames latency: a pass cons
   row(-2.9, [32 agents], [llama.cpp], 32, 32, 11.5, [12], [1.5 min], accent)
   row(-4.5, [32 agents], [vLLM], 32, 32, 29.3, [29], [34 s], blue)
 })
-#key[Many local tools are tuned for one fast answer. A burst has to queue or crawl.]
+#key[Default local setups optimize for a single stream, so a sudden burst of agents either queues up or drops to a few tokens per second each.]
 #src[One RTX 5090 (32 GB), Qwen3.8-27B (August 2026) in 4 bits, short prompts. For this model, Ollama only runs one request at a time. Top row with guessing, the others without. Measured in October 2026 @cfg_localengines_2026, last column calculated]
 #speaker-note[Most Ollama backends default to one request at a time, OLLAMA_NUM_PARALLEL changes that for many models. For Qwen3.8 the server ignored the setting in this test. That is a queue: the speed of the one being served stays high, the others wait, 54 seconds until the first token. 2 tokens per second is the total of 74 divided by 32. With guessing Ollama reached 121 tokens per second for 4 requests in total, no more than for one.
 Memory for the KV caches is a limit today, but a fading one. With 100,000 tokens per agent, Qwen3.8-27B needs 7.3 GB for each, so only 2 agents fit on this card next to the weights. With caches as small as in DeepSeek V4.1-Flash (0.9 kB per token), all 32 agents together would need about 3 GB. What stays is the shared speed of one GPU.
 Even much more expensive hardware only shifts this: two DGX Stations, at least 85,000 dollars each, give 64 agents 53 tokens per second each with DeepSeek V4.1-Flash @catid_dgxstation_2026.]
 
 == Inference gets cheaper with scale, on nearly every axis
-#lead[A provider doesn't just have more GPUs. It also gets more out of each one.]
+#lead[Large providers lower cost per token by getting far more output out of every GPU they own.]
 #fig(s: 92%, {
   let (ca, cb, cg) = (12.2, 18.4, 24)
   lbl((ca, 2.1), [*small*], size: 0.8em); lbl((cb, 2.1), [*large*], size: 0.8em); lbl((cg, 2.1), [*gain*], size: 0.8em)
@@ -130,4 +130,4 @@ Even much more expensive hardware only shifts this: two DGX Stations, at least 8
 #src[Tokens/s: output per GB300, DeepSeek V4.1-Flash @semianalysis_inferencex_2026. Second row: both at 200 tokens/s for each user. Hours assumed. Prices from December 2026, the owned one estimated by SemiAnalysis @alderson_economics_2026]
 #speaker-note[Bigger batches: each agent gets 213 instead of 870 tokens per second, so part of the gain is paid for with speed. More GPUs together: nothing is paid for it. The same scale can also buy speed: at about 1,550 tokens per second from each GPU, a user gets 625 instead of 244 tokens per second, 2.6x faster. The two setups also use different server software.
 Fuller days: Martin Alderson guesses that most providers do well to reach 50 percent. More scale effects without a number here: more shared prefixes in the cache, engineers who tune every model, cheaper power.
-What scale doesn't give you: control, privacy, and being independent of the provider. That is the reason to run models yourself, not the price.]
+Control, privacy, and independence from a provider—rather than raw token price—are the real reasons to self-host.]
