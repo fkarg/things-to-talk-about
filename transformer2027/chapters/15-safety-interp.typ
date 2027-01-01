@@ -6,19 +6,63 @@
 == Alignment: what you asked for vs. what it learned
 #lead[Safety starts with alignment—making sure a model pursues the goal you actually meant, even off-distribution.]
 #fig(s: 90%, {
-  // Left panel: Outer alignment (specification)
-  draw.rect((0, -3.1), (12.0, 3.4), radius: 0.14, fill: blue.lighten(93%), stroke: 1pt + blue)
-  bx((6.0, 2.75), 11.2, 1.0, [*1. Outer alignment* (specification)], c: blue, solid: true, size: 0.72em)
-  lbl((6.0, 1.45), [Does the training reward capture \ what humans actually want?], size: 0.68em)
-  bx((6.0, -0.3), 10.6, 1.35, [*Hard because:* real-world judgment \ cannot be written as a unit test.], c: luma(140), size: 0.62em)
-  bx((6.0, -2.05), 10.6, 1.35, [*Failure modes:* sycophancy (flattery \ wins votes) and reward hacking.], c: accent, size: 0.62em)
+  // ---- Left panel: 1. Outer alignment — proxy vs. goal ----
+  draw.rect((0, -3.25), (12.1, 3.4), radius: 0.14, fill: blue.lighten(95%), stroke: 1pt + blue)
+  bx((6.05, 2.75), 11.3, 0.9, [*1. Outer alignment* — proxy vs. goal], c: blue, solid: true, size: 0.68em)
 
-  // Right panel: Inner alignment (generalisation)
-  draw.rect((12.8, -3.1), (24.8, 3.4), radius: 0.14, fill: violet.lighten(93%), stroke: 1pt + violet)
-  bx((18.8, 2.75), 11.2, 1.0, [*2. Inner alignment* (generalisation)], c: violet, solid: true, size: 0.72em)
-  lbl((18.8, 1.45), [Even with a good reward, did the model \ learn the *goal* or a *training shortcut*?], size: 0.68em)
-  bx((18.8, -0.3), 10.6, 1.35, [*Hard because:* many internal goals \ score equally well during training.], c: luma(140), size: 0.62em)
-  bx((18.8, -2.05), 10.6, 1.35, [*Failure modes:* eval awareness \ (behave in tests, cut corners outside).], c: accent, size: 0.62em)
+  // Blue dashed concentric bullseye: "what you meant"
+  let (bx0, by0) = (4.5, 0.12)
+  for r in (1.32, 0.86, 0.41) {
+    draw.circle((bx0, by0), radius: r, fill: none, stroke: (paint: blue, thickness: 1.15pt, dash: "dashed"))
+  }
+  draw.circle((bx0, by0), radius: 0.1, fill: blue.lighten(75%), stroke: 1.1pt + blue)
+  lbl((3.45, 1.82), [*what you meant*], size: 0.58em, fill: blue)
+
+  // Orange solid concentric bullseye: "what the reward measures"
+  let (ox0, oy0) = (7.25, -0.18)
+  draw.circle((ox0, oy0), radius: 1.32, fill: accent.lighten(88%), stroke: 1.2pt + accent)
+  draw.circle((ox0, oy0), radius: 0.86, fill: accent.lighten(74%), stroke: 1.2pt + accent)
+  draw.circle((ox0, oy0), radius: 0.41, fill: accent.lighten(55%), stroke: 1.2pt + accent)
+  draw.circle((ox0, oy0), radius: 0.12, fill: accent, stroke: none)
+  lbl((8.45, 1.56), [*what the reward measures*], size: 0.58em, fill: accent)
+
+  // Bold arrow ("trained model") hitting dead-centre on orange proxy, missing blue goal
+  arr((10.95, -1.62), (7.42, -0.24), c: dark, w: 2.4pt)
+  lbl((10.05, -1.9), [*trained model*], size: 0.58em, fill: dark)
+
+  // Compact caption below
+  draw.line((0.6, -2.28), (11.5, -2.28), stroke: 0.6pt + blue.lighten(60%))
+  lbl((6.05, -2.76), [Flattery wins votes; tests get gamed (reward hacking).], size: 0.58em, fill: dark)
+
+  // ---- Right panel: 2. Inner alignment — train vs. deploy ----
+  draw.rect((12.9, -3.25), (25.0, 3.4), radius: 0.14, fill: violet.lighten(95%), stroke: 1pt + violet)
+  bx((18.95, 2.75), 11.3, 0.9, [*2. Inner alignment* — train vs. deploy], c: violet, solid: true, size: 0.68em)
+
+  // Inner plot box split vertically by dashed deployment boundary
+  draw.rect((13.5, -1.68), (24.4, 2.0), radius: 0.1, fill: white, stroke: none)
+  draw.rect((18.75, -1.68), (24.4, 2.0), radius: (east: 0.1), fill: accent.lighten(94%), stroke: none)
+  draw.rect((13.5, -1.68), (24.4, 2.0), radius: 0.1, fill: none, stroke: 0.9pt + luma(195))
+  draw.line((18.75, -1.68), (18.75, 2.0), stroke: (paint: violet, thickness: 1.2pt, dash: "dashed"))
+
+  lbl((16.12, 1.66), [*training / tests*], size: 0.58em, fill: muted)
+  lbl((21.58, 1.66), [*real world*], size: 0.58em, fill: violet)
+  lbl((18.75, -1.98), [deployment boundary], size: 0.52em, fill: violet)
+
+  // Shared trajectory inside training / tests: green solid + orange dashed overlapping identically
+  draw.bezier((13.9, -0.42), (18.75, 0.32), (15.6, -0.28), (17.2, 0.18), stroke: (paint: green, thickness: 2.6pt))
+  draw.bezier((13.9, -0.42), (18.75, 0.32), (15.6, -0.28), (17.2, 0.18), stroke: (paint: accent, thickness: 1.8pt, dash: "dashed"))
+  lbl((16.1, -0.78), [identical in training], size: 0.52em, fill: muted)
+
+  // Diverging curves past deployment boundary
+  draw.bezier((18.75, 0.32), (23.95, 0.78), (20.4, 0.48), (22.2, 0.68), stroke: (paint: green, thickness: 2.3pt), mark: (end: ">", fill: green))
+  lbl((21.55, 0.98), [*intended goal*], size: 0.56em, fill: green)
+
+  draw.bezier((18.75, 0.32), (23.95, -0.88), (20.3, -0.1), (21.9, -0.72), stroke: (paint: accent, thickness: 2.3pt), mark: (end: ">", fill: accent))
+  lbl((21.55, -1.32), [*shortcut:* "behave in tests"], size: 0.54em, fill: accent)
+
+  // Compact caption below
+  draw.line((13.5, -2.28), (24.4, -2.28), stroke: 0.6pt + violet.lighten(60%))
+  lbl((18.95, -2.76), [Eval awareness: passes tests, cuts corners outside.], size: 0.58em, fill: dark)
 })
 #key[Alignment splits in two: writing the right objective, and making sure the model still follows it outside the test suite.]
 #src[Standard framing of outer vs. inner alignment. Connects RLHF/RL (chapter 11) to sycophancy, eval awareness, and reward hacking (chapter 16).]
@@ -51,17 +95,66 @@
 == Three layers of safety: weights, prompts, and filters
 #lead[In practice, labs stack safety in three places: trained into the weights, written into the system prompt, and enforced outside.]
 #fig(s: 92%, {
-  let col(x, title, c, desc, pro, con) = {
-    bx((x, 3.2), 7.6, 1.0, strong(title), c: c, solid: true, size: 0.74em)
-    draw.rect((x - 3.8, -2.8), (x + 3.8, 2.65), radius: 0.1, fill: c.lighten(90%), stroke: (paint: c, thickness: 1pt))
-    lbl((x, 1.85), box(width: 7.0cm, align(center, text(size: 0.68em, desc))), size: 1em)
-    draw.line((x - 3.3, 0.9), (x + 3.3, 0.9), stroke: 0.6pt + c.lighten(45%))
-    lbl((x - 3.4, 0.45), box(width: 6.8cm, text(size: 0.64em)[#text(fill: green, strong[+]) #pro]), anchor: "north-west", size: 1em)
-    lbl((x - 3.4, -1.05), box(width: 6.8cm, text(size: 0.64em)[#text(fill: red, strong[−]) #con]), anchor: "north-west", size: 1em)
+  // Incoming prompt box on the left
+  bx((1.35, 1.0), 2.5, 1.35, [*prompt*], c: dark, size: 0.7em)
+
+  // Red jailbreak arrow entering Barrier 1
+  arr((2.65, 1.0), (5.55, 1.0), c: red, w: 2.2pt)
+  lbl((4.1, 1.38), [*jailbreak*], size: 0.6em, fill: red)
+
+  // ---- Barrier 1: Runtime filter (accent vertical gate on a track + "+ms" badge) ----
+  lbl((6.25, 2.9), [*1. Runtime filter*], size: 0.72em, fill: accent)
+  // Vertical track rails above and below gate
+  draw.line((5.65, 2.25), (6.85, 2.25), stroke: 1.6pt + luma(160))
+  draw.line((5.65, -0.25), (6.85, -0.25), stroke: 1.6pt + luma(160))
+  draw.line((6.25, 2.25), (6.25, 2.02), stroke: 1.4pt + luma(160))
+  draw.line((6.25, -0.25), (6.25, -0.02), stroke: 1.4pt + luma(160))
+  // Vertical gate
+  draw.rect((5.75, -0.02), (6.75, 2.02), radius: 0.08, fill: accent, stroke: 1.2pt + accent.darken(15%))
+  for gy in (0.4, 1.0, 1.6) {
+    draw.line((5.92, gy), (6.58, gy), stroke: 0.9pt + white)
   }
-  col(4.0, [1. Trained into weights], blue, [RLHF, Constitutional AI, \ and refusal training], [Always on; zero extra latency at serving time], [Vulnerable to jailbreaks and open-weight editing])
-  col(12.4, [2. System prompt], violet, [Hidden developer rules \ and instruction priority], [Easy to update without retraining the model], [Still mixed into the same flat token stream as user text])
-  col(20.8, [3. Runtime filters], accent, [Input/output classifiers \ and activation probes], [Catch what weights miss; swappable at runtime], [Add latency, cost, and false refusals on edge cases])
+  // "+ms" badge
+  bx((7.75, 2.18), 1.35, 0.56, [*+ms*], c: accent, size: 0.56em)
+  // Some attacks blocked, some slip past
+  arr((6.85, 1.0), (10.35, 1.0), c: red, w: 1.7pt, dash: "dashed")
+  lbl((8.6, 1.35), [novel phrasing], size: 0.52em, fill: muted)
+
+  // ---- Barrier 2: System prompt (violet dashed divider inside shared token-stream pipe) ----
+  lbl((13.0, 2.9), [*2. System prompt*], size: 0.72em, fill: violet)
+  // Shared token-stream pipe
+  draw.rect((10.45, 0.25), (15.55, 1.75), radius: 0.14, fill: violet.lighten(93%), stroke: 1.2pt + violet)
+  lbl((11.65, 1.42), [`sys` tokens], size: 0.52em, fill: violet)
+  lbl((14.35, 1.42), [`user` tokens], size: 0.52em, fill: dark)
+  // Violet dashed divider inside the pipe
+  draw.line((13.0, 0.28), (13.0, 1.72), stroke: (paint: violet, thickness: 1.8pt, dash: "dashed"))
+  // Red jailbreak arrow crossing right through the dashed divider
+  arr((10.75, 0.85), (15.25, 0.85), c: red, w: 1.7pt, dash: "dashed")
+  lbl((13.0, -0.08), [shared token stream], size: 0.52em, fill: muted)
+
+  // Arrow from Barrier 2 to Barrier 3
+  arr((15.65, 1.0), (17.95, 1.0), c: red, w: 1.7pt, dash: "dashed")
+
+  // ---- Barrier 3: Weights (blue solid block with small abliteration notch at bottom + "0 ms" badge) ----
+  lbl((19.7, 2.9), [*3. Weights*], size: 0.72em, fill: blue)
+  // Blue solid block with bottom abliteration notch cut out cleanly
+  draw.rect((18.1, 0.32), (21.3, 2.02), radius: (north: 0.08), fill: blue, stroke: 1.2pt + blue.darken(15%))
+  draw.rect((18.1, -0.08), (21.3, 0.32), radius: (south: 0.08), fill: red.lighten(92%), stroke: (paint: red, thickness: 0.9pt, dash: "dashed"))
+  lbl((19.7, 1.22), [*trained* \ *refusals*], size: 0.66em, fill: white)
+  // "0 ms" badge (clear of block top)
+  bx((21.55, 2.38), 1.45, 0.52, [*0 ms*], c: green, size: 0.56em)
+  // Red arrow sneaking cleanly through the bottom abliteration notch
+  arr((17.55, 0.12), (21.85, 0.12), c: red, w: 1.4pt, dash: "dotted")
+  lbl((19.7, -0.45), [*abliteration* (open weights)], size: 0.54em, fill: red)
+
+  // Output box on the right
+  arr((21.4, 1.15), (22.65, 1.15), c: dark, w: 1.6pt)
+  bx((23.85, 1.15), 2.15, 1.15, [*output*], c: dark, size: 0.66em)
+
+  // ---- Bottom summary cards with generous padding ----
+  bx((6.25, -1.95), 6.2, 1.65, [swappable; catches known \ attacks; false positives], c: accent, size: 0.6em)
+  bx((13.0, -1.95), 6.2, 1.65, [easy to edit; mixed in \ same flat token stream], c: violet, size: 0.6em)
+  bx((19.75, -1.95), 6.2, 1.65, [always on; open weights \ can be edited], c: blue, size: 0.6em)
 })
 #key[Each layer trades permanence and speed against how easily it can be updated or bypassed.]
 #src[Schematic. RLHF: @ouyang_training_2022; runtime classifiers: @sharma_constitutional_2025.]

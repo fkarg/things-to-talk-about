@@ -6,19 +6,60 @@
 == Models are bad at looking closely
 #lead[Let's start with a surprising weakness: simple picture puzzles.]
 #fig(s: 80%, {
-  lbl((0, 1.5), [Count regions, follow a line, spot differences: tasks solved], anchor: "west", size: 0.85em)
-  draw.rect((9.2, -4.8), (9.6, -5.2), fill: accent, stroke: none); lbl((9.8, -5.0), [looks only (Sep 2026)], anchor: "west", size: 0.65em)
-  draw.rect((9.2, -5.5), (9.6, -5.9), fill: blue, stroke: none); lbl((9.8, -5.7), [with image analysis code], anchor: "west", size: 0.65em)
-  draw.rect((9.2, -6.2), (9.6, -6.6), fill: accent.lighten(40%), stroke: none); lbl((9.8, -6.4), [looks only (Apr–Jun 2026)], anchor: "west", size: 0.65em)
-  hbars((
-    ([People], 96.1, [96%], green),
-    ([GPT-6 Astra (Sep)], 76.5, [77%], accent),
-    ([GPT-6.1 Sol (Sep)], 71.8, [72%], accent),
-    ([Claude Fable 5 (Jun, +code)], 50.6, [51%], blue),
-    ([Claude Opus 5.5 (Sep)], 41.2, [41%], accent),
-    ([GPT-5.5 (Apr, looks only)], 10.6, [11%], accent.lighten(40%)),
-    ([Claude Fable 5 (Jun, looks only)], 3.5, [4%], accent.lighten(40%)),
-  ), 100, 15, h: 0.72, gap: 0.36)
+  // Left ~38%: solvable mini visual puzzle with 4x4 patch grid
+  lbl((3.3, 2.0), [*Which end connects to A?*], size: 0.85em)
+  draw.rect((0, -5.2), (6.6, 1.4), fill: white, stroke: 1.1pt + dark, radius: 0.08)
+  // Highlighted patch (col 1, row 1: x in 1.65..3.30, y in -1.90..-0.25)
+  draw.rect((1.65, -1.90), (3.30, -0.25), fill: violet.lighten(86%), stroke: none)
+  // Faint dashed 4x4 patch grid (echoing Ch. 1 patch embeddings)
+  for k in (1, 2, 3) {
+    let gx = k * 1.65
+    let gy = 1.4 - k * 1.65
+    draw.line((gx, -5.2), (gx, 1.4), stroke: (paint: luma(200), thickness: 0.65pt, dash: "dashed"))
+    draw.line((0, gy), (6.6, gy), stroke: (paint: luma(200), thickness: 0.65pt, dash: "dashed"))
+  }
+  // Two tangled solvable curves crossing 3 times (A -> 2, B -> 1)
+  draw.catmull(
+    (0.0, 0.35), (1.25, -0.45), (2.48, -1.08), (3.65, -3.95), (4.85, -0.75), (5.80, -3.35), (6.6, -4.15),
+    stroke: 2.2pt + blue,
+  )
+  draw.catmull(
+    (0.0, -4.15), (1.20, -2.55), (2.48, -1.08), (3.70, 0.55), (4.85, -2.85), (5.75, -0.25), (6.6, 0.35),
+    stroke: 2.2pt + accent,
+  )
+  // Crisp highlight border on top of the crossing patch
+  draw.rect((1.65, -1.90), (3.30, -0.25), fill: none, stroke: 1.5pt + violet)
+  // Endpoint dots & labels
+  draw.circle((0.0, 0.35), radius: 0.16, fill: blue, stroke: 0.8pt + white)
+  lbl((-0.42, 0.35), [*A*], size: 0.82em, fill: blue)
+  draw.circle((0.0, -4.15), radius: 0.16, fill: accent, stroke: 0.8pt + white)
+  lbl((-0.42, -4.15), [*B*], size: 0.82em, fill: accent)
+  draw.circle((6.6, 0.35), radius: 0.16, fill: dark, stroke: 0.8pt + white)
+  lbl((7.02, 0.35), [*1*], size: 0.82em, fill: dark)
+  draw.circle((6.6, -4.15), radius: 0.16, fill: dark, stroke: 0.8pt + white)
+  lbl((7.02, -4.15), [*2*], size: 0.82em, fill: dark)
+  // Patch callout beneath the frame
+  draw.line((2.48, -1.90), (2.48, -5.82), stroke: (paint: violet, thickness: 1pt, dash: "dashed"))
+  bx((2.48, -6.28), 4.9, 0.85, [*blurred in 1 patch*], c: violet, size: 0.65em)
+  lbl((6.6, -5.52), [4×4 patch grid], anchor: "east", size: 0.58em, fill: muted)
+
+  // Right ~58%: ActiveVision horizontal bar chart
+  draw.group({
+    draw.translate((16.2, 0))
+    lbl((-7.3, 2.0), [Count regions, follow a line, spot differences: tasks solved], anchor: "west", size: 0.82em)
+    draw.rect((5.0, -4.7), (5.4, -5.1), fill: accent, stroke: none); lbl((5.6, -4.9), [looks only (Sep 2026)], anchor: "west", size: 0.63em)
+    draw.rect((5.0, -5.4), (5.4, -5.8), fill: blue, stroke: none); lbl((5.6, -5.6), [with image analysis code], anchor: "west", size: 0.63em)
+    draw.rect((5.0, -6.1), (5.4, -6.5), fill: accent.lighten(40%), stroke: none); lbl((5.6, -6.3), [looks only (Apr–Jun 2026)], anchor: "west", size: 0.63em)
+    hbars((
+      ([People], 96.1, [96%], green),
+      ([GPT-6 Astra (Sep)], 76.5, [77%], accent),
+      ([GPT-6.1 Sol (Sep)], 71.8, [72%], accent),
+      ([Claude Fable 5 (Jun, +code)], 50.6, [51%], blue),
+      ([Claude Opus 5.5 (Sep)], 41.2, [41%], accent),
+      ([GPT-5.5 (Apr, looks only)], 10.6, [11%], accent.lighten(40%)),
+      ([Claude Fable 5 (Jun, looks only)], 3.5, [4%], accent.lighten(40%)),
+    ), 100, 10.5, h: 0.72, gap: 0.36)
+  })
 })
 #key[Late-2026 models jumped from \~10% to 77% on visual puzzles, yet still trail humans by \~20 points on fine counting.]
 #src[85 tasks, 3 people, all models from 2026. ActiveVision paper (July 2026 @zhang_exam_2026) and late-2026 `activevision.dev` leaderboard (`looks only` = orange, `with code` = blue).]
@@ -27,18 +68,74 @@
 == The seahorse emoji doesn't exist
 #lead[Ask a model for the seahorse emoji. Some of them get stuck in a loop.]
 #skippable
-#fig({
-  bx((3, 0), 6, 1.8, [*inside the model:* \ "seahorse" + "emoji"], c: violet, size: 0.75em)
-  arr((6.2, 0), (8.2, 0), w: 2.5pt)
-  bx((11.4, 0), 6, 1.8, [*must pick a token,* \ but there is none for it], c: dark, size: 0.75em)
-  arr((14.6, 0), (16.6, 0), w: 2.5pt)
-  bx((20, 0), 6.4, 1.8, [*picks the nearest:* \ a fish, or a horse], c: accent, size: 0.75em)
-  arr((20, -1.1), (20, -2.8), (3, -2.8), (3, -1.1), c: accent, w: 2.5pt)
-  lbl((11.5, -3.4), [reads its own answer, sees the mistake, tries again], size: 0.8em)
+#fig(s: 90%, {
+  let chip(t, c: accent) = box(
+    fill: c.lighten(86%), stroke: 0.8pt + c, radius: 2.5pt,
+    inset: (x: 0.32em, y: 0.14em), baseline: 0.14em,
+    text(size: 0.88em, fill: c.darken(15%), strong(t)),
+  )
+
+  // Left panel: realistic chat UI mockup
+  lbl((0.1, 4.1), [*What actually happened*], anchor: "west", size: 0.8em, fill: dark)
+  draw.rect((0, -4.1), (12.6, 3.6), fill: luma(248), stroke: 1pt + luma(205), radius: 0.25)
+  // User bubble (right-aligned, blue)
+  draw.rect((4.1, 2.05), (12.0, 3.1), fill: blue, stroke: none, radius: 0.22)
+  lbl((8.05, 2.58), text(fill: white, ["Give me the seahorse emoji."]), size: 0.68em)
+  // Assistant bubble (left-aligned, white)
+  draw.rect((0.6, -3.45), (10.9, 1.55), fill: white, stroke: 0.9pt + luma(210), radius: 0.22)
+  draw.content((5.75, -0.95), box(width: 9.5cm, align(left, text(size: 0.66em, [
+    Sure! #chip([fish], c: blue) Wait—that's a fish. \
+    #v(0.28em)
+    Here: #chip([horse], c: accent) No, a horse! \
+    #v(0.28em)
+    Let me try: #chip([dragon], c: green) Sorry... \
+    #v(0.28em)
+    #text(fill: muted, size: 0.9em)[_keeps correcting itself in a loop_]
+  ]))))
+  // Subtle orange loop arrow on the right edge of the assistant bubble
+  draw.bezier((11.15, -2.5), (11.15, 0.7), (12.35, -2.2), (12.35, 0.4), stroke: 1.8pt + accent, mark: (end: ">", fill: accent))
+  lbl((11.48, -0.9), [loop], size: 0.54em, fill: accent)
+
+  // Right panel top: 2D token-space scatter
+  lbl((13.8, 4.1), [*Why it loops*], anchor: "west", size: 0.8em, fill: dark)
+  draw.rect((13.7, -0.6), (25.6, 3.6), fill: luma(250), stroke: 1pt + luma(210), radius: 0.22)
+  // Empty gap around target concept
+  draw.circle((19.65, 1.62), radius: 0.92, fill: violet.lighten(93%), stroke: (paint: violet.lighten(25%), thickness: 0.9pt, dash: "dashed"))
+  // Dashed pull lines to nearest vocabulary tokens
+  for pt in ((16.0, 2.45), (23.3, 2.45), (16.1, 0.68), (23.2, 0.68)) {
+    draw.line((19.65, 1.62), pt, stroke: (paint: luma(195), thickness: 0.8pt, dash: "dashed"))
+  }
+  // Purple 5-point star at (19.65, 1.62)
+  let star-pts = range(10).map(i => {
+    let a = (90deg + i * 36deg)
+    let r = if calc.rem(i, 2) == 0 { 0.34 } else { 0.14 }
+    (19.65 + r * calc.cos(a), 1.62 + r * calc.sin(a))
+  })
+  draw.line(..star-pts, close: true, fill: violet, stroke: 0.8pt + violet.darken(20%))
+  lbl((19.65, 2.90), [*seahorse + emoji*], size: 0.6em, fill: violet)
+  lbl((19.65, 0.32), [(no token here)], size: 0.54em, fill: muted)
+  // Nearest vocabulary tokens
+  for (pt, label, c) in (
+    ((16.0, 2.45), [fish], blue),
+    ((23.3, 2.45), [horse], accent),
+    ((16.1, 0.68), [shell], green),
+    ((23.2, 0.68), [dragon], dark),
+  ) {
+    draw.circle(pt, radius: 0.14, fill: c, stroke: 0.8pt + white)
+    let dy = if pt.at(1) > 1.5 { 0.44 } else { -0.44 }
+    lbl((pt.at(0), pt.at(1) + dy), chip(label, c: c), size: 0.62em)
+  }
+  lbl((25.35, -0.35), [token space], anchor: "east", size: 0.52em, fill: muted)
+
+  // Right panel bottom: Lab workaround callout
+  draw.rect((13.7, -4.1), (25.6, -1.15), fill: accent.lighten(91%), stroke: 1.1pt + accent, radius: 0.22)
+  draw.content((19.65, -2.62), box(width: 10.9cm, align(left, text(size: 0.65em, [
+    #text(fill: accent)[*Lab workaround:*] frontier labs literally had to add a line to their system prompts telling models that no seahorse emoji exists.
+  ]))))
 })
 #key[It can mean something that it has no token for.]
 #src[Seen in GPT-5 (August 2025) and Claude Sonnet 4.5 (September 2025) @vogel_seahorse_2025. Try it on today's models.]
-#speaker-note[Remember chapter 1, where `␣strawberry` arrived as a single integer `70135`? Models operate in token space, not over characters or a neat 1:1 list of concepts. Unicode has no seahorse emoji, so the model's internal representation has no matching token to emit—it picks the closest substitute, sees the mistake on the next pass, and retries.]
+#speaker-note[Remember chapter 1, where `␣strawberry` arrived as a single integer `70135`? Models operate in token space, not over characters or a neat 1:1 list of concepts. Unicode has no seahorse emoji, so the model's internal representation sits in an empty gap with no matching token to emit—it picks the closest substitute, sees the mistake on the next pass, and retries. The failure became famous enough that frontier labs literally patched it by adding a line to their system prompts telling the model that no seahorse emoji exists.]
 
 == Finding a passage is easier than following links
 #lead[Models can take in a million tokens. How well do they use them?]
@@ -92,6 +189,80 @@
 #key[Verifiable task horizons grew \~600x from GPT-4 (4 min) to late 2026 (\~40 h), doubling roughly every 3.6 months.]
 #src[METR combined TH1.1 + TH2 50% time horizons (human-expert duration, wide confidence intervals), Q4 2026 update @metr_capabilities_2026; cf. @aricake_40c3_2026.]
 #speaker-note[The doubling time accelerated from \~7 months (2019–2024) to \~3.6 months (95% CI: 2.1–4.9 months) in 2025–2026. On a linear scale, this curve looks nearly flat until 2025 before shooting almost straight up in 2026—which is why exponential progress routinely surprises people. Emphasise that this measures human-expert complexity on verifiable, containerised tasks—not unattended runtime—and sets up the next slide on why 80% reliability is much shorter than 50%.]
+
+== The same data, on a linear scale
+#lead[Log scales make exponentials look calm and linear. Plotting the exact same numbers on a linear axis shows why progress feels sudden.]
+#fig(s: 88%, {
+  // Left panel: METR 50% task horizon on linear y-axis
+  let w = 11.2
+  let h = 6.4
+  let sx = scale-fn((2023.0, 2027.0), w)
+  let sy = scale-fn((0.0, 45.0), h)
+  lbl((0, h + 0.72), [*METR 50% task horizon — linear scale*], anchor: "west", size: 0.78em)
+  axes(
+    w, h,
+    ((2023, [2023]), (2024, [2024]), (2025, [2025]), (2026, [2026]), (2027, [2027])),
+    ((0, [0 h]), (10, [10 h]), (20, [20 h]), (30, [30 h]), (40, [40 h])),
+    sx, sy,
+  )
+  let pts = (
+    (2023.21, 0.067),
+    (2024.47, 0.19),
+    (2024.93, 0.65),
+    (2025.15, 1.0),
+    (2025.29, 2.0),
+    (2025.88, 4.85),
+    (2026.13, 13.0),
+    (2026.72, 39.0),
+    (2026.74, 40.3),
+  )
+  draw.line(..pts.map(((x, y)) => (sx(x), sy(y))), stroke: (paint: accent, thickness: 2.2pt, join: "round"))
+  for (x, y) in pts {
+    draw.circle((sx(x), sy(y)), radius: 0.14, fill: blue, stroke: 0.7pt + white)
+  }
+  // Annotations on left panel
+  lbl((sx(2024.35), sy(10.5)), [*2023–2025: under 2 h* \ #text(size: 0.85em, fill: muted)[GPT-4, Claude 3.5, o1, 3.7, o3]], size: 0.62em, fill: dark)
+  arr((sx(2024.35), sy(6.5)), (sx(2024.85), sy(1.8)), c: muted, w: 1.2pt)
+  lbl((sx(2026.42), sy(40.8)), [*late 2026: \~40 h* \ #text(size: 0.85em, fill: muted)[Opus 5.5 / GPT-6 Astra]], anchor: "east", size: 0.64em, fill: accent)
+
+  // Right panel: Why exponentials surprise us (inspired by Tim Urban / Wait But Why)
+  let rx0 = 13.6
+  let rw = 11.4
+  lbl((rx0, h + 0.72), [*Why exponentials surprise us*], anchor: "west", size: 0.78em)
+  draw.line((rx0, 0), (rx0 + rw, 0), stroke: 1pt + muted)
+  lbl((rx0 + rw / 2, -0.55), [time →], size: 0.62em, fill: muted)
+  // Horizontal dashed reference lines
+  draw.line((rx0, 2.55), (rx0 + rw, 2.55), stroke: (paint: luma(175), thickness: 0.9pt, dash: "dashed"))
+  lbl((rx0 + 0.15, 2.88), [average human], anchor: "west", size: 0.6em, fill: muted)
+  draw.line((rx0, 4.65), (rx0 + rw, 4.65), stroke: (paint: luma(155), thickness: 0.9pt, dash: "dashed"))
+  lbl((rx0 + 0.15, 4.98), [expert], anchor: "west", size: 0.6em, fill: muted)
+  // Exponential curve shooting vertically
+  let curve = range(41).map(i => {
+    let t = i / 40
+    (rx0 + 0.3 + t * 10.3, 0.08 * calc.pow(80, t))
+  })
+  draw.line(..curve, stroke: (paint: accent, thickness: 2.3pt, join: "round"), mark: (end: ">", fill: accent))
+
+  // Tiny stick figure helper
+  let stickman(x, y, c: dark) = {
+    draw.circle((x, y + 0.78), radius: 0.15, fill: white, stroke: 1.2pt + c)
+    draw.line((x, y + 0.63), (x, y + 0.25), stroke: 1.2pt + c)
+    draw.line((x - 0.18, y + 0.48), (x + 0.18, y + 0.48), stroke: 1.2pt + c)
+    draw.line((x, y + 0.25), (x - 0.15, y), stroke: 1.2pt + c)
+    draw.line((x, y + 0.25), (x + 0.15, y), stroke: 1.2pt + c)
+  }
+  // Stickman 1 on the flat knee
+  stickman(rx0 + 4.8, 0.68, c: blue)
+  bx((rx0 + 3.0, 1.85), 3.2, 0.78, ["Cute tricks!"], c: blue, size: 0.62em)
+  draw.line((rx0 + 4.1, 1.46), (rx0 + 4.62, 1.38), stroke: 0.9pt + blue)
+  // Stickman 2 just past the bend
+  stickman(rx0 + 8.35, 2.58, c: accent)
+  bx((rx0 + 5.45, 3.85), 4.1, 0.84, [*"Wait, what?!"*], c: accent, size: 0.62em)
+  draw.line((rx0 + 7.5, 3.55), (rx0 + 8.15, 3.32), stroke: 0.9pt + accent)
+})
+#key[On a linear scale, years of quiet doubling look flat—right up until the curve goes vertical.]
+#src[Left: same METR Q4 2026 data as previous slide, linear y-axis @metr_capabilities_2026. Right: redrawn after Tim Urban, Wait But Why (2015).]
+#speaker-note[This is the exact same dataset as the previous slide—nothing changed except replacing the logarithmic y-axis with a linear one. For three full years (2023 to 2025), every headline release sat flat along the bottom edge under two hours, making sceptics conclude progress had plateaued. Then one more year of the same doubling rate took the curve almost straight up to \~40 hours.]
 
 == Reliable work is much shorter than possible work
 #lead[Solving a task once is not the same as solving it every time.]
@@ -298,21 +469,59 @@
 #skippable
 #lead[Reasoning models write thousands of `<think>` tokens—yet you rarely see the raw trace, and RL training reshapes how it reads.]
 #fig(s: 88%, {
-  // Left panel: why labs hide or summarise traces
-  draw.rect((0, 3.8), (12.0, -3.5), fill: blue.lighten(93%), stroke: 1pt + blue, radius: 0.15)
-  lbl((6.0, 3.15), [*Why APIs hide or summarise `<think>`*], size: 0.74em, fill: blue)
-  bx((6.0, 1.7), 10.8, 1.45, [*Anti-distillation:* raw traces are gold \ for rivals training competing models], c: blue, size: 0.62em)
-  bx((6.0, -0.05), 10.8, 1.45, [*UX & policy:* raw traces are long, \ messy, and leak policy-sensitive phrasing], c: blue, size: 0.62em)
-  bx((6.0, -1.8), 10.8, 1.45, [*Product surface:* users get a clean \ summary instead of 4,000 raw tokens], c: blue, size: 0.62em)
+  // Left panel: What the user sees (collapsed chat-UI disclosure bar)
+  lbl((0.1, 4.1), [*What the user sees*], anchor: "west", size: 0.8em, fill: blue)
+  draw.rect((0, -3.7), (11.8, 3.6), fill: luma(248), stroke: 1pt + luma(205), radius: 0.22)
+  // Collapsed disclosure bar
+  draw.rect((0.55, 1.95), (11.25, 3.1), fill: blue.lighten(91%), stroke: 0.9pt + blue.lighten(25%), radius: 0.16)
+  draw.line((0.90, 2.68), (0.90, 2.38), (1.14, 2.53), close: true, fill: blue, stroke: none)
+  lbl((1.36, 2.53), [*Thought for 14 s* #text(fill: muted)[— "Checked edge cases & sign."]], anchor: "west", size: 0.54em)
+  // Clean answer box
+  draw.rect((0.55, -1.7), (11.25, 1.55), fill: white, stroke: 0.9pt + luma(212), radius: 0.16)
+  draw.content((5.9, -0.08), box(width: 9.8cm, align(left, text(size: 0.64em, [
+    *Answer:* The loop terminates for all $n >= 0$. \
+    #v(0.28em)
+    When `n == 0` it hits the base case; for $n > 0$ the counter decreases strictly on each step.
+  ]))))
+  // Subtle lock note
+  draw.rect((0.55, -3.2), (11.25, -2.1), fill: luma(240), stroke: (paint: luma(175), thickness: 0.85pt, dash: "dashed"), radius: 0.14)
+  // Tiny padlock icon
+  draw.arc((1.22, -2.55), start: 0deg, stop: 180deg, radius: 0.14, stroke: 1.1pt + muted)
+  draw.rect((0.88, -2.86), (1.28, -2.56), fill: muted, stroke: none, radius: 0.04)
+  lbl((1.55, -2.66), [*Raw trace hidden:* anti-distillation & policy], anchor: "west", size: 0.58em, fill: muted)
 
-  // Right panel: RL length pressure -> "grug brain" compressed reasoning
-  draw.rect((12.8, 3.8), (25.4, -3.5), fill: accent.lighten(93%), stroke: 1pt + accent, radius: 0.15)
-  lbl((19.1, 3.15), [*Why traces turn into "grug-brain" text*], size: 0.74em, fill: accent)
-  bx((19.1, 1.7), 11.4, 1.45, [*Verbose English:* `"Let's check whether the` \ `loop terminates when n is zero..."`], c: luma(140), size: 0.59em)
-  arr((19.1, 0.9), (19.1, 0.15), c: accent, w: 2pt)
-  lbl((19.4, 0.52), [RL penalises length / latency], anchor: "west", size: 0.56em, fill: accent)
-  bx((19.1, -0.65), 11.4, 1.45, [*Compressed RL:* `"n=0 -> base ok. try k+1.` \ `err! flip sign. done."` (or mixed scripts)], c: accent, size: 0.59em)
-  lbl((19.1, -2.4), [Fewer tokens = cheaper and faster, \ *but harder for humans or monitors to audit*], size: 0.62em)
+  // Right panel: What the server actually decoded
+  lbl((13.0, 4.1), [*What the server actually decoded*], anchor: "west", size: 0.8em, fill: accent)
+  draw.rect((12.9, -3.7), (25.6, 3.6), fill: accent.lighten(95%), stroke: 1pt + accent.lighten(35%), radius: 0.22)
+  // Strip 1: Verbose English
+  lbl((13.5, 3.16), [*Verbose English*], anchor: "west", size: 0.65em, fill: dark)
+  draw.rect((13.5, 1.62), (25.0, 2.82), fill: white, stroke: 0.85pt + luma(185), radius: 0.12)
+  draw.content((19.25, 2.22), box(width: 10.7cm, align(left, text(font: "Latin Modern Mono", size: 0.53em, [
+    "Let's check whether the loop terminates \
+    when n is zero... ok, try k+1, flip sign."
+  ]))))
+  // Proportional bar: ~28 tok
+  draw.rect((13.5, 0.96), (22.9, 1.38), fill: luma(165), stroke: none, radius: (east: 0.08))
+  lbl((23.15, 1.17), [\~28 tok], anchor: "west", size: 0.58em, fill: muted)
+
+  // Arrow showing RL length pressure
+  arr((14.2, 0.80), (14.2, 0.16), c: accent, w: 1.8pt)
+  lbl((14.55, 0.48), [RL penalises length & latency], anchor: "west", size: 0.57em, fill: accent)
+
+  // Strip 2: RL-compressed "grug-brain"
+  lbl((13.5, -0.14), [*RL-compressed "grug-brain"*], anchor: "west", size: 0.65em, fill: accent)
+  draw.rect((13.5, -1.30), (25.0, -0.44), fill: white, stroke: 1pt + accent, radius: 0.12)
+  draw.content((19.25, -0.87), box(width: 10.7cm, align(left, text(font: "Latin Modern Mono", size: 0.55em, [
+    "n=0 ok. k+1 -> flip sign! done."
+  ]))))
+  // Proportional bar: ~9 tok (9/28 * 9.4 = 3.02 cm)
+  draw.rect((13.5, -1.96), (16.52, -1.54), fill: accent, stroke: none, radius: (east: 0.08))
+  lbl((16.78, -1.75), [*\~9 tok*], anchor: "west", size: 0.58em, fill: accent)
+
+  // Bottom trade-off note
+  draw.content((19.25, -2.85), box(width: 11.4cm, align(center, text(size: 0.58em, [
+    Cheaper & faster to decode — \ *harder for humans or monitors to audit*
+  ]))))
 })
 #key[Commercial APIs hide raw traces to block distillation, while length-penalised RL compresses them into telegraphic shorthand.]
 #src[Illustrative traces. On monitorability risks of hiding or optimising over CoT: @korbak_cot_2025]
@@ -321,20 +530,61 @@
 == Lab oddities: what happens behind the API
 #skippable
 #lead[Even when you call the same model name twice, a lot happens between your request and the weights.]
-#fig(s: 90%, {
-  let card(x, y, title, body, c) = {
-    draw.rect((x - 6.0, y + 1.65), (x + 6.0, y - 1.65), fill: c.lighten(92%), stroke: 1pt + c, radius: 0.15)
-    lbl((x, y + 1.0), strong(title), size: 0.76em, fill: c)
-    lbl((x, y - 0.35), body, size: 0.64em)
-  }
-  card(6.0, 1.9, [Silent routing & serving drift], [One API alias can route to fallback models, \ swap FP8/FP4, or vary at temp 0 with batch size.], blue)
-  card(19.0, 1.9, [Hidden prompts & mid-chat nudges], [Providers prepend thousands of invisible \ system tokens and safety reminders.], violet)
-  card(6.0, -2.0, [Synthetic-data identity leaks], [Open models trained on rival outputs still \ occasionally claim _"I'm Claude"_ or _"ChatGPT"_.], accent)
-  card(19.0, -2.0, [Arena-tuned house style], [Crowd-vote RLHF breeds signature tics: \ em-dashes, _"Great question!"_, bullet bloat.], green)
+#fig(s: 88%, {
+  // Incoming request on far left
+  bx((1.85, 0.25), 3.7, 2.35, [`POST /v1/chat` \ #v(0.25em) #text(fill: muted)[`"Hi"`]], c: dark, size: 0.64em)
+  arr((3.78, 0.25), (4.95, 0.25), w: 2.2pt)
+
+  // Dashed "Behind the API" X-ray frame
+  draw.rect((5.0, -3.35), (26.5, 3.65), fill: luma(249), stroke: (paint: dark, thickness: 1.2pt, dash: "dashed"), radius: 0.22)
+  draw.rect((5.45, 3.30), (10.35, 4.02), fill: rgb("#fafafa"), stroke: none)
+  lbl((7.90, 3.65), [*Behind the API*], size: 0.74em, fill: dark)
+
+  // Stage 1: Prefix splice
+  draw.rect((5.45, -1.75), (9.85, 2.35), fill: violet.lighten(92%), stroke: 1pt + violet, radius: 0.16)
+  lbl((7.65, 1.75), [*1. Prefix splice*], size: 0.66em, fill: violet)
+  draw.content((7.65, -0.15), box(width: 3.9cm, align(center, text(size: 0.61em, [
+    *+3k* hidden \ system tokens \ & safety nudges
+  ]))))
+  lbl((7.65, -2.55), [context silently grows], size: 0.55em, fill: muted)
+
+  arr((9.95, 0.25), (10.8, 0.25), w: 2pt)
+
+  // Stage 2: Silent router (with 3 branches)
+  draw.rect((10.9, -1.75), (15.3, 2.35), fill: blue.lighten(93%), stroke: 1pt + blue, radius: 0.16)
+  lbl((13.1, 1.75), [*2. Silent router*], size: 0.66em, fill: blue)
+  bx((13.1, 0.72), 3.6, 0.66, [`FP8`], c: blue, size: 0.6em)
+  bx((13.1, -0.16), 3.6, 0.66, [`FP4`], c: blue, size: 0.6em)
+  bx((13.1, -1.04), 3.6, 0.66, [`fallback 4.8`], c: accent, size: 0.6em)
+  lbl((13.1, -2.55), [load, batch & routing drift], size: 0.55em, fill: muted)
+
+  arr((15.4, 0.25), (16.25, 0.25), w: 2pt)
+
+  // Stage 3: Weights (synthetic-data leak bubble)
+  draw.rect((16.35, -1.75), (20.75, 2.35), fill: accent.lighten(92%), stroke: 1pt + accent, radius: 0.16)
+  lbl((18.55, 1.75), [*3. Weights*], size: 0.66em, fill: accent)
+  draw.rect((16.85, -0.05), (20.25, 0.95), fill: white, stroke: 0.9pt + accent, radius: 0.2)
+  lbl((18.55, 0.45), [_"I'm Claude"_], size: 0.64em, fill: dark)
+  draw.content((18.55, -0.95), box(width: 3.9cm, align(center, text(size: 0.59em, fill: muted, [
+    synthetic-data \ identity leak
+  ]))))
+  lbl((18.55, -2.55), [rival outputs in training], size: 0.55em, fill: muted)
+
+  arr((20.85, 0.25), (21.7, 0.25), w: 2pt)
+
+  // Stage 4: Style veneer
+  draw.rect((21.8, -1.75), (26.1, 2.35), fill: green.lighten(92%), stroke: 1pt + green, radius: 0.16)
+  lbl((23.95, 1.78), [*4. Style veneer*], size: 0.66em, fill: green)
+  draw.content((23.95, -0.18), box(width: 3.9cm, align(center, text(size: 0.6em, [
+    _"— Great question!"_ \ #v(0.12em)
+    #text(size: 0.85em)[*•  •  •*] \ #v(0.12em)
+    #text(size: 0.9em, fill: muted)[Arena RLHF tics]
+  ]))))
+  lbl((23.95, -2.55), [crowd-vote house style], size: 0.55em, fill: muted)
 })
 #key[An API endpoint is a moving software stack—not a frozen, deterministic set of weights.]
 #src[Observed across major commercial and open-weight models (2025--2026). Fallback routing documented in @anthropic_opus55_2026 and @anthropic_opus56_2026.]
-#speaker-note[All four show up in day-to-day engineering. Silent routing and quantization swaps explain half of the "did the model get dumber this week?" threads—and even on fixed weights, GPU batch-size variation changes floating-point addition order at temperature 0. Hidden system prompts and injected `<system-reminder>` blocks silently eat context and steer behaviour. Identity leaks happen whenever synthetic distillation data from another frontier lab isn't scrubbed. And crowd-preference RLHF (Chatbot Arena style) rewards verbose, confident formatting—leading to unmistakable house tics.]
+#speaker-note[All four show up in day-to-day engineering. Silent routing and quantisation swaps explain half of the "did the model get dumber this week?" threads—and even on fixed weights, GPU batch-size variation changes floating-point addition order at temperature 0. Hidden system prompts and injected `<system-reminder>` blocks silently eat context and steer behaviour. Identity leaks happen whenever synthetic distillation data from another frontier lab isn't scrubbed. And crowd-preference RLHF (Chatbot Arena style) rewards verbose, confident formatting—leading to unmistakable house tics.]
 
 == Models notice when they are being tested
 #lead[Safety tests only help if the model behaves the same way outside of them.]

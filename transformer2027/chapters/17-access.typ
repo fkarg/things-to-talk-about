@@ -67,11 +67,76 @@
 
 == What defenders need: a sovereign model
 #lead[All three have a catch. *Sovereign* means: nobody else can switch it off, change it or read along.]
-#fig({
-  bx((5.2, 1.6), 11, 1.5, [*Public service*], c: dark, solid: true, size: 0.9em)
-  bx((5.2, -2.2), 11, 5.4, [ChatGPT, Claude, ... \ #v(0.2em) millions of anonymous users \ #v(0.5em) #text(size: 1.15em)[*filters stay on*]], c: dark, size: 0.85em)
-  bx((18.6, 1.6), 13, 1.5, [*A company's own defence team*], c: blue, solid: true, size: 0.9em)
-  bx((18.6, -2.2), 13, 5.4, [own hardware, own copy of the weights \ known staff, everything logged \ nobody else can switch it off \ #v(0.5em) #text(size: 1.15em)[*no filters, no refusals*]], c: blue, size: 0.85em)
+#fig(s: 94%, {
+  // ---- Left world: Public cloud API -----------------------------------------
+  draw.rect((0, -4.05), (11.7, 3.2), radius: (south: 0.15), fill: luma(248), stroke: 1.3pt + dark)
+  draw.rect((0, 3.2), (11.7, 4.1), radius: (north: 0.15), fill: dark, stroke: 1.3pt + dark)
+  lbl((5.85, 3.65), text(fill: white)[*Public cloud API*], size: 0.85em)
+
+  // External kill-switch / plug at top
+  lbl((7.5, 2.42), align(right, text(fill: red)[provider or government \ can switch off]), anchor: "east", size: 0.6em)
+  draw.rect((7.9, 2.38), (8.9, 2.88), radius: (north: 0.18, south: 0.04), fill: red, stroke: none)
+  draw.line((8.17, 2.38), (8.17, 2.04), stroke: 2pt + red)
+  draw.line((8.63, 2.38), (8.63, 2.04), stroke: 2pt + red)
+  draw.rect((8.0, 1.72), (8.8, 1.92), radius: 0.04, fill: red.lighten(75%), stroke: 1pt + red)
+  draw.line((8.4, 1.72), (8.4, 1.35), stroke: 1.8pt + red)
+
+  // Anonymous user dots
+  for (x, y) in (
+    (0.75, 0.72), (1.35, 0.92), (1.9, 0.65),
+    (0.68, 0.05), (1.32, 0.18), (1.92, -0.05),
+    (0.82, -0.68), (1.42, -0.52), (1.9, -0.78),
+  ) {
+    draw.circle((x, y), radius: 0.16, fill: dark.lighten(25%), stroke: none)
+  }
+  lbl((1.35, -1.68), align(center)[anonymous \ users], size: 0.6em, fill: muted)
+  for y in (0.55, -0.15, -0.85) {
+    arr((2.25, y), (3.65, -0.15), c: dark.lighten(20%), w: 1.4pt)
+  }
+
+  // Cloud box + thick orange/red filter wall + hosted model
+  draw.rect((3.75, -2.68), (11.3, 1.35), radius: 0.35, fill: white, stroke: 1.2pt + muted)
+  lbl((4.08, 1.06), [hosted cloud], anchor: "west", size: 0.56em, fill: muted)
+  draw.rect((4.22, -2.32), (10.85, 0.78), radius: 0.2, fill: accent.lighten(76%), stroke: 4.5pt + red)
+  bx((7.54, -0.28), 5.5, 1.65, [*Hosted model* \ ChatGPT, Claude, ...], c: dark, solid: true, size: 0.63em)
+  lbl((7.54, -1.72), text(fill: red)[*filters stay on*], size: 0.72em)
+
+  lbl((5.85, -3.38), [shared API · provider sees prompts · rules fixed], size: 0.58em, fill: muted)
+
+  // ---- Right world: Company's own defence team ------------------------------
+  draw.rect((12.4, -4.05), (26.2, 3.2), radius: (south: 0.15), fill: blue.lighten(96%), stroke: 1.3pt + blue)
+  draw.rect((12.4, 3.2), (26.2, 4.1), radius: (north: 0.15), fill: blue, stroke: 1.3pt + blue)
+  lbl((19.3, 3.65), text(fill: white)[*Company's own defence team*], size: 0.85em)
+
+  // Crossed-out / absent external switch at top
+  draw.rect((13.65, 2.38), (14.55, 2.84), radius: (north: 0.16, south: 0.04), fill: luma(200), stroke: none)
+  draw.line((13.9, 2.38), (13.9, 2.08), stroke: 1.8pt + luma(180))
+  draw.line((14.3, 2.38), (14.3, 2.08), stroke: 1.8pt + luma(180))
+  draw.line((13.45, 2.02), (14.75, 2.92), stroke: 2.2pt + red)
+  draw.line((13.45, 2.92), (14.75, 2.02), stroke: 2.2pt + red)
+  lbl((15.1, 2.45), text(fill: green)[*nobody else can switch it off*], anchor: "west", size: 0.65em)
+
+  // Fenced on-prem enclave
+  draw.rect((14.3, -2.35), (25.75, 1.72), radius: 0.2, fill: white, stroke: (paint: blue, thickness: 1.6pt, dash: "dashed"))
+  lbl((25.45, 1.38), text(fill: blue)[fenced on-prem enclave], anchor: "east", size: 0.56em)
+
+  // Badge door straddling the fence
+  bx((14.3, -0.12), 3.1, 1.6, [*badge door* \ known staff], c: blue, size: 0.57em)
+  arr((15.85, -0.12), (16.65, -0.12), c: blue, w: 2pt)
+
+  // Local model (no filter wall) -> clean green direct arrow -> decode exploit logs
+  bx((18.85, -0.12), 4.4, 2.2, [*Local model* \ own hardware \ + own weights], c: green, size: 0.6em)
+  arr((21.05, -0.12), (22.05, -0.12), c: green, w: 3.2pt)
+  bx((23.75, -0.12), 3.4, 1.75, [*decode* \ *exploit logs*], c: green, solid: true, size: 0.63em)
+  lbl((22.65, -1.78), text(fill: green)[*no filter wall*], size: 0.7em)
+
+  // Audit log strip at bottom
+  arr((18.85, -1.22), (18.85, -2.78), c: blue, w: 1.4pt, dash: "dashed")
+  draw.rect((13.0, -3.72), (25.6, -2.78), radius: 0.12, fill: blue.lighten(88%), stroke: 1.1pt + blue)
+  for (i, w) in (0.55, 0.42, 0.5).enumerate() {
+    draw.line((13.4, -3.03 - i * 0.22), (13.4 + w, -3.03 - i * 0.22), stroke: 1.3pt + blue)
+  }
+  lbl((19.5, -3.25), [#text(fill: blue)[*audit log*] #h(0.4em) — #h(0.4em) everything logged], size: 0.66em)
 })
 #key[Attackers already run without refusals; defenders need the same capability under their own control.]
 #src[Removing the trained-in refusals is called ablation or _abliteration_ @arditi_refusal_2024. Have the model "vetted and ready before an incident": Hugging Face @huggingface_disclosure_2026]

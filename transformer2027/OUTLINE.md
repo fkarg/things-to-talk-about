@@ -203,22 +203,23 @@ So far: We know how models work and how they are getting better. **Where do they
 2. (+) The seahorse emoji doesn't exist
 3. Finding a passage is easier than following links
 4. Task length is doubling every few months
-5. Reliable work is much shorter than possible work
-6. (+) Measuring developer speedup is getting harder
-7. (+) Real-world volume: GitHub activity surged in 2026
-8. Making things up: not knowing, but answering anyway
-9. People also like flattery
-10. Push hard enough, and it changes its answer
-11. Prompt injection: a web page gives your agent orders
-12. With enough tries, the attacker still gets in
-13. Containing a compromised agent
-14. (+) Lab oddities: hidden and compressed reasoning
-15. (+) Lab oddities: what happens behind the API
-16. Models notice when they are being tested
-17. You get what you reward
-18. July 2026: agents broke out of a test
-19. The agents shared notes on the hopeless tasks
-20. The agents knew it was out of scope
+5. The same data, on a linear scale
+6. Reliable work is much shorter than possible work
+7. (+) Measuring developer speedup is getting harder
+8. (+) Real-world volume: GitHub activity surged in 2026
+9. Making things up: not knowing, but answering anyway
+10. People also like flattery
+11. Push hard enough, and it changes its answer
+12. Prompt injection: a web page gives your agent orders
+13. With enough tries, the attacker still gets in
+14. Containing a compromised agent
+15. (+) Lab oddities: hidden and compressed reasoning
+16. (+) Lab oddities: what happens behind the API
+17. Models notice when they are being tested
+18. You get what you reward
+19. July 2026: agents broke out of a test
+20. The agents shared notes on the hopeless tasks
+21. The agents knew it was out of scope
 
 ### 17. Cyber defence: who gets an unfiltered model?
 So far: AI agents can break into other people's systems, and in July 2026 they did. **What do the defenders have? (My own take on where this leaves Europe.)**
