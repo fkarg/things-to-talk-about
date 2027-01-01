@@ -62,7 +62,10 @@
   let rate(n, kv) = n / calc.max((27e9 + n * kv) / 7.75e12, n * 54e9 / 4.5e15)
   let curve(kv, top, c, dash) = {
     draw.line(..range(61).map(i => calc.pow(top, i / 60)).map(n => (sx(n), sy(rate(n, kv)))), stroke: (paint: c, thickness: 3pt, dash: dash))
-    if dash == none { draw.circle((sx(top), sy(rate(top, kv))), radius: 0.22, fill: c, stroke: 1.5pt + white) }
+    if dash == none {
+      draw.line((sx(top), sy(rate(top, kv))), (sx(top), 0), stroke: (paint: c, thickness: 0.9pt, dash: "dashed"))
+      draw.circle((sx(top), sy(rate(top, kv))), radius: 0.22, fill: c, stroke: 1.5pt + white)
+    }
   }
   curve(0, 2048, muted, "dashed"); curve(730.9e6, 357, blue, none); curve(2621.44e6, 99, accent, none)
   lbl((w + 0.3, sy(83000)), [*no cache to load:* \ compute is the limit], anchor: "west", size: 0.7em, fill: muted)

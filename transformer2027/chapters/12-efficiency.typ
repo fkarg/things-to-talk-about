@@ -16,8 +16,10 @@
   line(((0, 1), (1, 1), (2, 0.351), (3, 0.078), (5, 0.078), (6, 0.0464), (8, 0.0464), (9, 0.00578), (12, 0.00578), (13, 0.00119), (14, 0.00119), (15, 0.000399), (19, 0.000399), (20, 0.000142)), blue, 2pt)
   line(((0, 1), (1, 0.632), (2.08, 0.405), (2.58, 0.203), (3.09, 0.18), (4.08, 0.13), (5.08, 0.0967), (6.08, 0.0632), (6.34, 0.0269), (6.58, 0.0117), (6.83, 0.00641), (7.09, 0.003), (7.58, 0.00135), (8.08, 0.000604), (8.58, 0.00027), (9.08, 0.000247), (9.58, 0.000139), (10.08, 0.0000635), (11.09, 0.0000534), (12.08, 0.0000406), (13.08, 0.0000451), (13.83, 0.0000107), (15.17, 0.0000104), (16.17, 0.0000139), (17.17, 0.0000103), (18.17, 0.00000501), (19.17, 0.00000364), (20.17, 0.00000367)).slice(0, -1), violet, 2pt)
   line(((0, 1), (3.17, 0.00032)), accent, 4pt)
+  draw.line((sx(3.17), sy(0.00032)), (sx(3.17), 0), stroke: (paint: accent, thickness: 1pt, dash: "dashed"))
+  lbl((sx(3.17), -0.45), [*3.2*], size: 0.6em, fill: accent)
   draw.circle((sx(3.17), sy(0.00032)), radius: 0.2, fill: accent, stroke: 1pt + white)
-  lbl((sx(3.17) + 0.15, sy(0.00032) - 0.55), box(fill: rgb("#fafafa"), inset: 2pt)[*language models:* \ 3 cents], anchor: "north", size: 0.72em)
+  lbl((sx(3.17) + 0.3, sy(0.00032) - 0.15), box(fill: rgb("#fafafa"), inset: 2pt)[*language models:* \ 3 cents after 3.2 yr], anchor: "west", size: 0.7em)
   for (v, t) in ((0.385, [*electricity,* from 1892]), (0.057, [*lithium batteries,* from 1991]), (0.000142, [*computing,* from 1940]), (0.00000364, [*DNA sequencing,* from 2001])) { lbl((w + 0.3, sy(v)), t, anchor: "west", size: 0.7em) }
 })
 #key[Language model work for \$100 in 2023 costs about 3 cents in 2026.]
@@ -74,25 +76,31 @@
 
 == The best score does not get steadily cheaper
 #lead[Holding the bar fixed, prices fall fast. What happens if you always want the highest score?]
-#fig(s: 90%, {
-  let (w, h) = (17, 6.6)
-  let sx = scale-fn((0.9, 2.65), w)
+#fig(s: 88%, {
+  let (w, h) = (16.5, 6.6)
+  let sx = scale-fn((0.9, 2.75), w)
   let sy = scale-fn((0.001, 100), h, log: true)
   axes(w, h, ((1, [Jan 2025]), (1.5, [Jul]), (2, [Jan 2026]), (2.5, [Jul])), ((100, [\$100]), (10, [\$10]), (1, [\$1]), (0.1, [10 ct]), (0.01, [1 ct]), (0.001, [0.1 ct])), sx, sy, ylabel: [price per hard maths problem (log scale)])
+  // Diverging bands: frontier price envelope (orange) vs fixed-bar collapse (blue)
+  draw.line((sx(1.336), sy(0.731)), (sx(1.834), sy(9.15)), (sx(2.248), sy(22.1)), (sx(2.587), sy(22.1)), (sx(2.587), sy(0.625)), (sx(1.613), sy(0.262)), close: true, fill: accent.lighten(86%), stroke: none)
   let ps = ((1.336, 0.638), (1.613, 0.128), (2.248, 0.113), (2.338, 0.0874), (2.541, 0.0699), (2.587, 0.0021))
+  let fpts = ((1.336, 0.731, [36%: o4-mini], "east"), (1.613, 0.262, [47%: GPT-5 mini], "west"), (1.834, 9.15, [56%: GPT-5 Pro], "west"), (2.168, 2.39, [66%: Claude Opus 4.6], "east"), (2.248, 22.1, [82%: GPT-5.4 Pro], "west"), (2.541, 0.625, [89%: GPT-5.6 Sol], "east"))
+  draw.line(..fpts.map(((x, y, ..)) => (sx(x), sy(y))), stroke: (paint: accent, thickness: 1.4pt, dash: "dashed"))
   let line = ()
   for (i, (x, y)) in ps.enumerate() { if i > 0 { line.push((sx(x), sy(ps.at(i - 1).at(1)))) }; line.push((sx(x), sy(y))) }
   line.push((w, sy(0.0021)))
   draw.line(..line, stroke: 2.5pt + blue)
   for (x, y) in ps { draw.circle((sx(x), sy(y)), radius: 0.15, fill: blue, stroke: 1pt + white) }
   lbl((sx(1.336) - 0.35, sy(0.36)), [64 ct], anchor: "east", size: 0.6em, fill: blue)
-  lbl((w + 0.2, sy(0.0021)), [*0.2 ct* \ (300x cheaper)], anchor: "west", size: 0.62em, fill: blue)
-  for (x, y, n, a) in ((1.336, 0.731, [36%: o4-mini], "east"), (1.613, 0.262, [47%: GPT-5 mini], "west"), (1.834, 9.15, [56%: GPT-5 Pro], "west"), (2.168, 2.39, [66%: Claude Opus 4.6], "east"), (2.248, 22.1, [82%: GPT-5.4 Pro], "west"), (2.541, 0.625, [89%: GPT-5.6 Sol], "east")) {
-    draw.circle((sx(x), sy(y)), radius: 0.24, fill: accent, stroke: 1pt + white)
-    if a == "north" { lbl((sx(x), sy(y) + 0.5), n, size: 0.6em) } else { lbl((sx(x) + (if a == "west" { 0.4 } else { -0.4 }), sy(y)), n, anchor: a, size: 0.6em) }
+  lbl((w + 0.25, sy(0.0021)), [*0.2 ct* \ (300x cheaper)], anchor: "west", size: 0.62em, fill: blue)
+  for (x, y, n, a) in fpts {
+    draw.circle((sx(x), sy(y)), radius: 0.23, fill: accent, stroke: 1pt + white)
+    lbl((sx(x) + (if a == "west" { 0.38 } else { -0.38 }), sy(y)), n, anchor: a, size: 0.58em)
   }
-  lbl((1, sy(50)), [#text(fill: accent)[●] *best model so far,* and its score], anchor: "west", size: 0.75em)
-  lbl((1, sy(0.012)), [#text(fill: blue)[●] *cheapest model solving a third* \ (what the best managed in April 2025)], anchor: "west", size: 0.75em)
+  lbl((0.8, sy(50)), [#text(fill: accent)[●] *frontier model,* and its score], anchor: "west", size: 0.72em)
+  lbl((0.8, sy(0.012)), [#text(fill: blue)[●] *cheapest solving a third* \ (what the best managed in Apr 2025)], anchor: "west", size: 0.72em)
+  // Late-2026 callout on the right
+  bx((w + 3.2, sy(3.2)), 5.4, 4.1, [*Late 2026:* \ Tiers 1--3 hit 95--98% \ (saturated). \ Research problems \ (Erdős) now scale to \ *\$300--\$9,600* / problem.], c: accent, size: 0.56em)
 })
 #key[Reaching a fixed bar got 300x cheaper, while the frontier price keeps jumping up and down.]
 #src[FrontierMath tiers 1--3, shown on the day prices were recorded. Released: o4-mini Apr 2025, GPT-5 mini Aug, GPT-5 Pro Oct, Claude Opus 4.6 Feb 2026, GPT-5.4 Pro Mar, GPT-5.6 Sol Jul. Data: @roodman_inferencecost_2026; Erdős follow-up: @epoch_erdos_2026]

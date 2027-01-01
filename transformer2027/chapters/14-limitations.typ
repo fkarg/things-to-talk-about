@@ -73,7 +73,7 @@
   lbl((sx(2024.30), sy(16.0)), [*doubling every \~3.6 months* \ (2025–2026)], size: 0.65em, fill: accent)
   arr((sx(2025.05), sy(10.5)), (sx(2025.88), sy(7.4)), c: accent, w: 1.2pt)
   let pts = (
-    (2023.21, 0.067, [GPT-4], "west", 0.0),
+    (2023.21, 0.067, [GPT-4 (4 min)], "west", 0.0),
     (2024.47, 0.19, [Claude 3.5 Sonnet], "east", 0.0),
     (2024.93, 0.65, [o1], "west", -0.08),
     (2025.15, 1.0, [Claude 3.7], "east", 0.06),
