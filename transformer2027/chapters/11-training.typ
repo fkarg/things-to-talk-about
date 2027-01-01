@@ -133,6 +133,50 @@
 #src[Bar lengths schematic. Measured with Qwen3-8B and 32B (April 2025) on 16 GPUs: @gao_rose_2026, sec. 2.2. Async RL: @rollflash_2025]
 #speaker-note[70 percent is a lower bound: three quarters of the attempts finish within 30 percent of the batch time. That straggler bottleneck in synchronous RL batches drove the 2025–2026 shift to decoupled asynchronous rollouts (such as ROLL Flash), trading bounded weight staleness for 2–3x higher GPU utilisation. DeepSeek V4.1-Flash runs nearly all of its RL asynchronously across up to 380,000 sandboxes at once.]
 
+== Where frontier lab compute actually goes
+#lead[Because RL rollouts dominate training time, the compute budget of frontier labs has flipped in two years.]
+#fig(s: 88%, {
+  let qs = (
+    ("1Q24", 67, 4, 29), ("2Q24", 63, 5, 32), ("3Q24", 57, 6, 38), ("4Q24", 55, 7, 39),
+    ("1Q25", 53, 9, 38), ("2Q25", 50, 14, 36), ("3Q25", 40, 24, 36), ("4Q25", 32, 36, 32),
+    ("1Q26", 23, 42, 34), ("2Q26", 13, 50, 37), ("3Q26", 10, 53, 37), ("4Q26E", 7, 55, 38),
+  )
+  let h = 6.2
+  let bw = 1.35
+  let step = 1.75
+  for v in (0, 25, 50, 75, 100) {
+    let y = v / 100 * h
+    draw.line((-0.2, y), (12 * step - 0.15, y), stroke: 0.5pt + luma(220))
+    lbl((-0.4, y), [#v%], anchor: "east", size: 0.6em, fill: muted)
+  }
+  for (i, (q, pre, post, inf)) in qs.enumerate() {
+    let x = i * step
+    let tot = pre + post + inf
+    let y1 = pre / tot * h
+    let y2 = (pre + post) / tot * h
+    draw.rect((x, 0), (x + bw, y1), fill: accent, stroke: none)
+    draw.rect((x, y1), (x + bw, y2), fill: blue, stroke: none)
+    draw.rect((x, y2), (x + bw, h), fill: luma(175), stroke: none)
+    if pre >= 10 { lbl((x + bw / 2, y1 / 2), text(fill: white, strong[#pre%]), size: 0.52em) }
+    else { lbl((x + bw / 2, y1 / 2), text(fill: white, strong[#pre%]), size: 0.46em) }
+    if post >= 9 { lbl((x + bw / 2, (y1 + y2) / 2), text(fill: white, strong[#post%]), size: 0.52em) }
+    lbl((x + bw / 2, (y2 + h) / 2), text(fill: white, strong[#inf%]), size: 0.52em)
+    lbl((x + bw / 2, -0.45), q, size: 0.55em, fill: if i == 11 { dark } else { muted })
+  }
+  draw.line((-0.2, 0), (12 * step - 0.15, 0), stroke: 1pt + muted)
+  lbl((0, h + 0.55), [Share of combined Anthropic + OpenAI compute by workload], anchor: "west", size: 0.72em)
+  let lx = 21.6
+  for (i, (c, t, sub)) in ((luma(175), [Inference], [bandwidth-bound]), (blue, [Post-training / RL], [mostly bandwidth-bound]), (accent, [Pre-training], [compute-bound])).enumerate() {
+    let y = 4.9 - i * 1.9
+    draw.rect((lx, y + 0.25), (lx + 0.45, y - 0.2), fill: c, stroke: none)
+    lbl((lx + 0.65, y + 0.05), strong(t), anchor: "west", size: 0.72em)
+    lbl((lx + 0.65, y - 0.48), sub, anchor: "west", size: 0.58em, fill: muted)
+  }
+})
+#key[Pre-training dropped from 67% to 7% of frontier lab compute; over 90% now runs bandwidth-bound RL and inference.]
+#src[Estimated share of combined Anthropic and OpenAI compute, 1Q24--4Q26E. SemiAnalysis @semianalysis_compute_2026 via @aricake_40c3_2026 and @garicano_compute_2026.]
+#speaker-note[In 4Q26E, nearly 89% of all training compute (55 of 62 percentage points) goes into post-training and RL rather than pre-training. That ties directly back to chapter 3: because both serving inference and generating RL rollouts are memory-bandwidth-bound, frontier clusters now spend over 90% of their compute on bandwidth-bound workloads. Luis Garicano and François Chollet also note the flip side: pre-training is increasingly data-limited, pushing labs into RL—which excels on verifiable domains like code and maths, while messy, unverifiable domains remain much harder to train.]
+
 == DeepSeek V4: many specialists, merged into one
 #lead[One lab's variant: fine-tuning and practice separately for each skill, then a merge.]
 #fig({

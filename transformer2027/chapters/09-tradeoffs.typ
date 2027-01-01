@@ -53,9 +53,9 @@ Why is one user so far below the limit? SemiAnalysis blames latency: a pass cons
   let rows = (
     ([Bigger batches], ([later], -1), ([slower], -1), ([cheaper], 1), none),
     ([Prefix caching], ([sooner], 1), none, ([cheaper], 1), none),
-    ([Speculative decoding], none, ([faster], 1), ([cheaper], 1), ([slightly worse], -1)),
+    ([Speculative decoding], none, ([faster], 1), ([cheaper], 1), ([can be worse], -1)),
     ([Separate prefill servers], ([can be later], -1), ([faster], 1), none, none),
-    ([FP4 instead of FP8], ([sooner], 1), ([faster], 1), ([cheaper], 1), ([slightly worse], -1)),
+    ([FP4 instead of FP8], ([sooner], 1), ([faster], 1), ([cheaper], 1), ([can be worse], -1)),
   )
   let heads = (([First token], [how long until it starts?]), ([Speed], [tokens/s for one user]), ([Price], [per token]), ([Quality], [of the answer]))
   let cx(j) = 9.6 + j * 4.8

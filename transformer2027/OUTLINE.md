@@ -157,8 +157,9 @@ So far: In all chapters up to here, the weights were simply given. **Where do th
 6. Stage 4: practice with automatic checks
 7. Reasoning models: thinking in the token stream
 8. Practising costs more time than learning
-9. DeepSeek V4: many specialists, merged into one
-10. (+) Adapting a model yourself: LoRA
+9. Where frontier lab compute actually goes
+10. DeepSeek V4: many specialists, merged into one
+11. (+) Adapting a model yourself: LoRA
 
 ### 12. Efficiency trends
 So far: Better designs, better serving and better training all save work. **What does that do to the price?**
@@ -187,19 +188,20 @@ So far: We know how models work and how they are getting better. **Where do they
 4. Task length is doubling every few months
 5. Reliable work is much shorter than possible work
 6. (+) Measuring developer speedup is getting harder
-7. Making things up: not knowing, but answering anyway
-8. People also like flattery
-9. Push hard enough, and it changes its answer
-10. Prompt injection: a web page gives your agent orders
-11. With enough tries, the attacker still gets in
-12. Containing a compromised agent
-13. (+) Lab oddities: hidden and compressed reasoning
-14. (+) Lab oddities: what happens behind the API
-15. Models notice when they are being tested
-16. You get what you reward
-17. July 2026: agents broke out of a test
-18. The agents shared notes on the hopeless tasks
-19. The agents knew it was out of scope
+7. (+) Real-world volume: GitHub activity surged in 2026
+8. Making things up: not knowing, but answering anyway
+9. People also like flattery
+10. Push hard enough, and it changes its answer
+11. Prompt injection: a web page gives your agent orders
+12. With enough tries, the attacker still gets in
+13. Containing a compromised agent
+14. (+) Lab oddities: hidden and compressed reasoning
+15. (+) Lab oddities: what happens behind the API
+16. Models notice when they are being tested
+17. You get what you reward
+18. July 2026: agents broke out of a test
+19. The agents shared notes on the hopeless tasks
+20. The agents knew it was out of scope
 
 ### 15. Who gets to defend themselves?
 So far: AI agents can break into other people's systems, and in July 2026 they did. **What do the defenders have?**

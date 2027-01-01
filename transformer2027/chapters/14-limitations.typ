@@ -90,8 +90,8 @@
   }
 })
 #key[Verifiable task horizons grew \~600x from GPT-4 (4 min) to late 2026 (\~40 h), doubling roughly every 3.6 months.]
-#src[METR combined TH1.1 + TH2 50% time horizons (human-expert duration, wide confidence intervals), Q4 2026 update @metr_capabilities_2026.]
-#speaker-note[The doubling time accelerated from \~7 months (2019–2024) to \~3.6 months (95% CI: 2.1–4.9 months) in 2025–2026. Emphasise that this measures human-expert complexity on verifiable, containerised tasks—not unattended runtime—and sets up the next slide on why 80% reliability is much shorter than 50%.]
+#src[METR combined TH1.1 + TH2 50% time horizons (human-expert duration, wide confidence intervals), Q4 2026 update @metr_capabilities_2026; cf. @aricake_40c3_2026.]
+#speaker-note[The doubling time accelerated from \~7 months (2019–2024) to \~3.6 months (95% CI: 2.1–4.9 months) in 2025–2026. On a linear scale, this curve looks nearly flat until 2025 before shooting almost straight up in 2026—which is why exponential progress routinely surprises people. Emphasise that this measures human-expert complexity on verifiable, containerised tasks—not unattended runtime—and sets up the next slide on why 80% reliability is much shorter than 50%.]
 
 == Reliable work is much shorter than possible work
 #lead[Solving a task once is not the same as solving it every time.]
@@ -155,6 +155,40 @@
 #key[Mid-2025 numbers no longer reflect current models, yet two lessons hold: intuition about speedup is unreliable, and developers now refuse to work without AI.]
 #src[Left: 16 experienced maintainers, 246 real issues on mature repos (early-2025 models) @metr_devstudy_2025. Right: METR follow-up @metr_uplift_2026.]
 #speaker-note[Be clear with the room: early-2025 models are far weaker than late-2026 coding agents, so do not quote "19% slower" as today's truth. Two durable lessons remain: self-reported productivity had a ~40-point perception gap, and by early 2026 experienced developers relied on AI heavily enough that clean unassisted control groups became nearly impossible.]
+
+== Real-world volume: GitHub activity surged in 2026
+#skippable
+#lead[Controlled speedup trials broke down—meanwhile, public software activity on GitHub hit an inflection point in mid-2026.]
+#fig(s: 88%, {
+  let groups = (
+    ([Commits], (10.0, 12.9, 34.3), ([10.0B], [12.9B], [34.3B]), [3.4x]),
+    ([Pushes], (5.2, 6.7, 17.9), ([5.2B], [6.7B], [17.9B]), [3.4x]),
+    ([Merged PRs], (0.402, 0.538, 1.3), ([402M], [538M], [1.3B]), [3.2x]),
+    ([Actions jobs], (8.0, 14.0, 45.4), ([8.0B], [14.0B], [45.4B]), [5.7x]),
+  )
+  let cs = (luma(185), blue, accent)
+  let hmax = 4.9
+  for (g, (name, vs, lbls, mult)) in groups.enumerate() {
+    let x0 = g * 6.3
+    let top = vs.at(2)
+    for (i, v) in vs.enumerate() {
+      let bh = v / top * hmax
+      let x = x0 + i * 1.45
+      draw.rect((x, 0), (x + 1.2, bh), fill: cs.at(i), stroke: none)
+      lbl((x + 0.6, bh + 0.3), lbls.at(i), size: 0.56em, fill: if i == 2 { accent } else { dark })
+    }
+    draw.line((x0 - 0.15, 0), (x0 + 4.3, 0), stroke: 1pt + muted)
+    lbl((x0 + 2.05, -0.55), strong(name), size: 0.78em)
+    lbl((x0 + 2.05, -1.15), [#mult vs 2024], size: 0.62em, fill: accent)
+  }
+  for (i, (y, c)) in (([2024], luma(185)), ([2025], blue), ([2026], accent)).enumerate() {
+    draw.rect((7.5 + i * 3.4, 6.45), (7.95 + i * 3.4, 6.0), fill: c, stroke: none)
+    lbl((8.15 + i * 3.4, 6.22), strong(y), anchor: "west", size: 0.72em)
+  }
+})
+#key[Code volume and CI runs more than tripled in 2026—and these figures stop in September, before late-2026 models.]
+#src[GitHub Octoverse 2026 (annual totals through September 2026; each metric scaled to its own 2026 bar), via @aricake_40c3_2026.]
+#speaker-note[The monthly curves show a sharp June 2026 inflection right after the spring/summer 2026 agent wave—by September 2026, monthly commits were up 6x year-on-year, pushes 4.5x, merged PRs 3.9x, and Actions jobs 4.8x. Caveat: commits and PRs measure code volume and CI churn, not software quality or maintainability.]
 
 == Making things up: not knowing, but answering anyway
 #lead[What does a model do when it doesn't know the answer?]
