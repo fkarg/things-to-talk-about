@@ -10,11 +10,53 @@
 #let red = rgb("#c0392b")
 #let muted = luma(120)
 
+#let chapter-slide(config: (:), level: 1, numbered: true, body) = touying-slide-wrapper(self => {
+  let setting(level, numbered, body) = {
+    set std.align(horizon)
+    show: pad.with(x: 11%, y: 12%)
+    set text(size: 1.5em)
+    stack(
+      dir: ttb,
+      spacing: 0.9em,
+      text(self.colors.neutral-darkest, utils.display-current-heading(
+        level: level,
+        numbered: numbered,
+        style: auto,
+      )),
+      block(
+        height: 2pt,
+        width: 100%,
+        spacing: 0pt,
+        components.progress-bar(
+          height: 2pt,
+          self.colors.primary,
+          self.colors.primary-light,
+        ),
+      ),
+    )
+    text(self.colors.neutral-dark, body)
+  }
+  self = utils.merge-dicts(
+    self,
+    config-page(fill: self.colors.neutral-lightest),
+  )
+  touying-slide(
+    self: self,
+    config: config,
+    setting: setting.with(level, numbered),
+    body,
+  )
+})
+
 #let apply-theme(body, ..info) = {
   show: metropolis-theme.with(
     aspect-ratio: "16-9",
     header: self => strong(utils.display-current-heading(depth: self.slide-level)),
-    config-common(show-strong-with-alert: false, receive-body-for-new-section-slide-fn: true),
+    config-common(
+      show-strong-with-alert: false,
+      receive-body-for-new-section-slide-fn: true,
+      new-section-slide-fn: chapter-slide,
+    ),
     config-info(..info),
   )
   set text(font: "Latin Modern Sans", size: 23pt)
@@ -30,11 +72,11 @@
 #let src(body) = block(above: 0.8em, text(size: 0.6em, fill: muted, body))
 
 // On a chapter's title slide: what we know by now, and the question that comes next.
-#let sofar(known, question) = pad(right: -5em, block(above: 1em, text(size: 0.6em)[
+#let sofar(known, question) = block(above: 1em, text(size: 0.6em)[
   #text(fill: muted)[So far:] #known
-  #v(0.2em)
+  #v(0.25em)
   #text(fill: accent)[*Now:*] *#question*
-]))
+])
 
 // Why are we looking at this? One line under the title that ties a slide to the ones before.
 // `n` is the number of the part on the map slide of chapter 4.

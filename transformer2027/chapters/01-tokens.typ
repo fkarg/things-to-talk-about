@@ -17,21 +17,24 @@
 #speaker-note[The model keeps no state between requests: everything it sees is in the prompt and the tokens generated so far. Tokens are decoded back to text only for display.]
 
 == Tokens
-#fig({
-  let toks = (("How", 4199, 2.5), ("␣many", 1599, 3.6), ("␣r", 427, 2.0), ("'s", 579, 1.9), ("␣in", 303, 2.4), ("␣strawberry", 70135, 6.4), ("?", 30, 1.5))
-  let x = 0
-  lbl((11.5, 2.6), ["How many r's in strawberry?"], size: 1.1em)
-  arr((11.5, 1.9), (11.5, 1.1))
-  for (i, (s, id, w)) in toks.enumerate() {
-    let c = (blue, green, violet).at(calc.rem(i, 3))
-    bx((x + w / 2, 0), w, 1.4, raw(s), c: c, size: 0.9em)
-    arr((x + w / 2, -0.8), (x + w / 2, -1.6))
-    lbl((x + w / 2, -2.1), str(id), size: 0.9em)
-    x += w + 0.45
+#fig(s: 90%, {
+  let row(y, sentence, toks) = {
+    let total = toks.map(t => t.at(2)).sum() + (toks.len() - 1) * 0.35
+    let x = -total / 2
+    lbl((0, y + 1.55), sentence, size: 0.95em)
+    for (i, (s, id, w)) in toks.enumerate() {
+      let c = (blue, green, violet).at(calc.rem(i, 3))
+      bx((x + w / 2, y), w, 1.15, raw(s), c: c, size: 0.8em)
+      arr((x + w / 2, y - 0.65), (x + w / 2, y - 1.25), w: 1.2pt)
+      lbl((x + w / 2, y - 1.65), str(id), size: 0.78em)
+      x += w + 0.35
+    }
   }
+  row(2.4, ["How many r's in strawberry?"], (("How", 4199, 2.3), ("␣many", 1599, 3.2), ("␣r", 427, 1.9), ("'s", 579, 1.7), ("␣in", 303, 2.2), ("␣strawberry", 70135, 5.8), ("?", 30, 1.4)))
+  row(-2.3, ["Transformers operate on tokenized text."], (("Transform", 8692, 4.7), ("ers", 382, 2.1), ("␣operate", 14061, 4.3), ("␣on", 383, 2.2), ("␣token", 3817, 3.4), ("ized", 1452, 2.5), ("␣text", 1414, 3.0), (".", 13, 1.3)))
 })
-#key[The model gets token IDs (just 70135 for "strawberry"), never the letters.]
-#speaker-note[That is why spelling and character-counting questions trip models up: `␣strawberry` arrives as a single opaque ID (`70135`), while `r's` splits into `␣r` + `'s`—and without the leading space (e.g. inside quotes), `strawberry` splits into three tokens (`str` + `aw` + `berry`). Numbers also split arbitrarily into multi-digit chunks. The vocabulary is fixed (248,320 entries for Qwen4-35B), typically built by BPE—repeatedly merging frequent byte pairs. Because training data skews toward English prose, non-English languages and spaces/indentation in code often burn more tokens per character. Vocabularies also reserve special tokens such as `<|im_start|>`, `<tool_call>`, and `<think>` to mark chat roles, tool calls, and reasoning blocks.]
+#key[A token is roughly a syllable or common word—the model only sees the IDs, never the letters.]
+#speaker-note[Think of a token as roughly a syllable or a common word. Frequent words like `␣strawberry` get a single opaque ID (`70135`), while longer or less common words split into subword pieces (`Transform` + `ers`, `␣token` + `ized`)—and inside quotes without a leading space, `strawberry` itself splits into `str` + `aw` + `berry`. That is why spelling and character-counting questions trip models up, and numbers also split arbitrarily into multi-digit chunks. The vocabulary is fixed (248,320 entries for Qwen4-35B), typically built by BPE—repeatedly merging frequent byte pairs. Because training data skews toward English prose, non-English languages and spaces/indentation in code often burn more tokens per character. Vocabularies also reserve special tokens such as `<|im_start|>`, `<tool_call>`, and `<think>` to mark chat roles, tool calls, and reasoning blocks.]
 #src[Token numbers of Qwen4-35B (December 2026), the example model in most of this talk. Every model family has its own list. @shibata_byte_1999]
 
 == Embeddings: each token number picks a row of a table
