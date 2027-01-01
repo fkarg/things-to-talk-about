@@ -1,6 +1,6 @@
 #import "../theme.typ": *
 
-= Who gets to defend themselves?
+= Cyber defence: who gets an unfiltered model?
 #sofar[AI agents can break into other people's systems, and in July 2026 they did.][What do the defenders have? (My own take on where this leaves Europe.)]
 
 == July 2026: the defenders were locked out

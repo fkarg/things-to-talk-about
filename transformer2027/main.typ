@@ -15,17 +15,22 @@
 #include "chapters/03-limits.typ"
 #include "chapters/04-models.typ"
 #include "chapters/05-long-context.typ"
+
 #include "chapters/06-quantization.typ"
 #include "chapters/07-batching.typ"
 #include "chapters/08-speculation.typ"
 #include "chapters/09-tradeoffs.typ"
-#include "chapters/10-systems.typ"
+#include "chapters/10-efficiency.typ"
+
 #include "chapters/11-training.typ"
-#include "chapters/12-efficiency.typ"
-#include "chapters/13-research.typ"
-#include "chapters/14-limitations.typ"
-#include "chapters/15-access.typ"
-#include "chapters/16-recap.typ"
+#include "chapters/12-systems.typ"
+#include "chapters/13-recap.typ"
+
+#include "chapters/14-research.typ"
+#include "chapters/15-limitations.typ"
+#include "chapters/16-access.typ"
+
+#focus-slide[What are your questions?]
 
 #show: appendix
 

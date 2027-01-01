@@ -1,6 +1,6 @@
 #import "../theme.typ": *
 
-= Two current models in detail
+= Modern architectures: MoE, lookup tables, and looping
 #sofar[The standard design uses every weight for every token, so decode is bottlenecked by loading them.][How do current models get by with less?]
 
 == Two models, two jobs

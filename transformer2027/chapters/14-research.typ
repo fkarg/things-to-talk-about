@@ -1,7 +1,8 @@
 #import "../theme.typ": *
 
-= Active research
-#sofar[All models so far write one token after another, and their weights stay fixed while they run.][Does it have to be that way? And what goes on inside?]
+= Active research: diffusion, test-time training, and JEPA
+#act("Act IV · Frontier, failures, and politics")
+#sofar[That closes the core loop: every model so far writes one token after another with fixed weights.][Does it have to stay that way? And what goes on inside?]
 
 == Making images: remove a little noise at a time
 #lead[Many image generators start from pure noise instead of writing token by token.]

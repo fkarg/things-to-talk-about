@@ -1,6 +1,6 @@
 #import "../theme.typ": *
 
-= One GPU, many users
+= Serving at scale: batching, caching, and multi-GPU
 #sofar[In decode, one user keeps the memory bus busy, while most of the computing power waits.][Can others use the GPU at the same time?]
 
 == Batching: one trip to memory, many tokens

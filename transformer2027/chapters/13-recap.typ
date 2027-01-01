@@ -1,7 +1,7 @@
 #import "../theme.typ": *
 
-= Recap
-#sofar[How a model works, what limits it, how it is run, made and attacked.][What happens to one prompt, from start to end?]
+= Putting it all together: one prompt end to end
+#sofar[We have seen how a model works, how it is served, trained, and wrapped in an agent harness.][What happens to one prompt, from start to end?]
 
 == One prompt, all the way through
 #fig({
@@ -22,5 +22,3 @@
 #key[Each stage hits a different bottleneck—compute, memory, bandwidth, or your tools.]
 #src[Prefill and decode of a normal model. With many users guessing ahead, compute becomes the limit in decode too.]
 #speaker-note[Walk through one full round of the loop. Reasoning or "thinking" models fit right into the Decode box: they spend more memory-bandwidth-bound decode steps generating internal tokens before emitting a tool call or the final answer, growing the KV cache as they go.]
-
-#focus-slide[What are your questions?]

@@ -1,7 +1,7 @@
 #import "../theme.typ": *
 
-= Systems around the model
-#sofar[A model turns text into more text, and we know what makes that fast and cheap.][How does this become an agent that edits files and searches documents?]
+= Agent harnesses, tool calls, and search
+#sofar[We now know how models are trained to follow instructions, reason and use tools, and how they are served fast and cheap.][How does a text-in, text-out model become an agent that edits files and searches documents?]
 
 == The harness is a loop
 #lead[Claude Code, Codex and others are programs around a model. Such a program is called a harness.]

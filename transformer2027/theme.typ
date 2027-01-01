@@ -10,6 +10,9 @@
 #let red = rgb("#c0392b")
 #let muted = luma(120)
 
+#let current-act = state("act", "")
+#let act(label) = current-act.update(label)
+
 #let chapter-slide(config: (:), level: 1, numbered: true, body) = touying-slide-wrapper(self => {
   let setting(level, numbered, body) = {
     set std.align(horizon)
@@ -17,7 +20,11 @@
     set text(size: 1.5em)
     stack(
       dir: ttb,
-      spacing: 0.9em,
+      spacing: 0.7em,
+      context {
+        let a = current-act.get()
+        if a != "" { text(size: 0.44em, fill: muted, tracking: 0.06em, upper(a)) }
+      },
       text(self.colors.neutral-darkest, utils.display-current-heading(
         level: level,
         numbered: numbered,
@@ -52,6 +59,13 @@
   show: metropolis-theme.with(
     aspect-ratio: "16-9",
     header: self => strong(utils.display-current-heading(depth: self.slide-level)),
+    footer: self => context {
+      let a = current-act.get()
+      let ch = utils.display-current-heading(level: 1, style: h => h.body)
+      set text(size: 0.62em, fill: luma(160))
+      if a != "" { [#a · #ch] } else { ch }
+    },
+    footer-right: context text(size: 0.62em, fill: luma(160), utils.slide-counter.display()),
     config-common(
       show-strong-with-alert: false,
       receive-body-for-new-section-slide-fn: true,

@@ -42,7 +42,7 @@ So far: The model gets token numbers and returns a probability for every possibl
 9. One modern block
 10. How wide is all this?
 
-### 3. What limits a model
+### 3. Hardware bottlenecks: memory, bandwidth, compute
 So far: For each new token, every layer looks back at all earlier tokens and then does some computing of its own. **What does this cost, and what does the hardware wait for?**
 
 1. Four things a chip can run out of
@@ -51,7 +51,7 @@ So far: For each new token, every layer looks back at all earlier tokens and the
 4. What would doubling each resource buy?
 5. (+) Ten years of GPUs: memory bandwidth fell behind compute
 
-### 4. Two current models in detail
+### 4. Modern architectures: MoE, lookup tables, and looping
 So far: The standard design uses every weight for every token, so decode is bottlenecked by loading them. **How do current models get by with less?**
 
 1. Two models, two jobs
@@ -65,7 +65,7 @@ So far: The standard design uses every weight for every token, so decode is bott
 9. Looping: use the same layers three times
 10. (+) Will looping become the default?
 
-### 5. Remembering long conversations
+### 5. Long context: sparse, linear, and compressed attention
 So far: A token now needs only a few of the weights. But attention still looks at every earlier token, and the KV cache grows with each one. **How can a model handle a million tokens?**
 
 1. FlashAttention: same result, less traffic
@@ -82,7 +82,7 @@ So far: A token now needs only a few of the weights. But attention still looks a
 12. What every user brings along: their KV cache
 13. What does each technique save, and what does it cost?
 
-### 6. Running a model: size and speed
+### 6. Quantization: fitting and accelerating models
 So far: The design is leaner now: fewer weights per token and a smaller KV cache. **You have downloaded such a model. Does it fit, and how fast does it run?**
 
 1. First, everything has to fit into memory
@@ -98,7 +98,7 @@ So far: The design is leaner now: fewer weights per token and a smaller KV cache
 11. Even a "4-bit" model still does a lot in 8 and 16 bits
 12. What do fewer bits cost in quality?
 
-### 7. One GPU, many users
+### 7. Serving at scale: batching, caching, and multi-GPU
 So far: In decode, one user keeps the memory bus busy, while most of the computing power waits. **Can others use the GPU at the same time?**
 
 1. Batching: one trip to memory, many tokens
@@ -125,7 +125,7 @@ So far: In a batch, many users share each load of the weights. But everyone stil
 10. (+) Guessing in levels: the gains add up, but don't multiply
 11. (+) The drafter doesn't have to share the GPU
 
-### 9. Speed, price or quality?
+### 9. Serving tradeoffs: latency, throughput, and local vs. API
 So far: There are three big levers: fewer bits, bigger batches and guessing ahead. **What do they add up to, and who benefits?**
 
 1. Fast for each user, or a lot for everyone?
@@ -134,19 +134,15 @@ So far: There are three big levers: fewer bits, bigger batches and guessing ahea
 4. Local setups are tuned for one user at a time
 5. Inference gets cheaper with scale, on nearly every axis
 
-### 10. Systems around the model
-So far: A model turns text into more text, and we know what makes that fast and cheap. **How does this become an agent that edits files and searches documents?**
+### 10. Inference economics: how fast prices fall
+So far: Better architectures, fewer bits, smarter batching and scale all cut inference work. **What does that do to the price over time?**
 
-1. The harness is a loop
-2. A tool call is just text
-3. Forcing valid JSON
-4. Context is a budget: summarise old parts
-5. Subagents: read a lot, bring back a little
-6. Search: rough and fast first, careful last
-7. Searching pages, images and video in one space
-8. Coding agents search with grep
+1. Language models get cheaper faster than computers did
+2. The price of answering a hard science question
+3. Just possible today, cheap in a year
+4. The best score does not get steadily cheaper
 
-### 11. How a model is made
+### 11. Training, RL, and reasoning models
 So far: In all chapters up to here, the weights were simply given. **Where do they come from?**
 
 1. Four stages, four kinds of feedback
@@ -161,16 +157,25 @@ So far: In all chapters up to here, the weights were simply given. **Where do th
 10. DeepSeek V4: many specialists, merged into one
 11. (+) Adapting a model yourself: LoRA
 
-### 12. Efficiency trends
-So far: Better designs, better serving and better training all save work. **What does that do to the price?**
+### 12. Agent harnesses, tool calls, and search
+So far: We now know how models are trained to follow instructions, reason and use tools, and how they are served fast and cheap. **How does a text-in, text-out model become an agent that edits files and searches documents?**
 
-1. Language models get cheaper faster than computers did
-2. The price of answering a hard science question
-3. Just possible today, cheap in a year
-4. The best score does not get steadily cheaper
+1. The harness is a loop
+2. A tool call is just text
+3. Forcing valid JSON
+4. Context is a budget: summarise old parts
+5. Subagents: read a lot, bring back a little
+6. Search: rough and fast first, careful last
+7. Searching pages, images and video in one space
+8. Coding agents search with grep
 
-### 13. Active research
-So far: All models so far write one token after another, and their weights stay fixed while they run. **Does it have to be that way? And what goes on inside?**
+### 13. Putting it all together: one prompt end to end
+So far: We have seen how a model works, how it is served, trained, and wrapped in an agent harness. **What happens to one prompt, from start to end?**
+
+1. One prompt, all the way through
+
+### 14. Active research: diffusion, test-time training, and JEPA
+So far: That closes the core loop: every model so far writes one token after another with fixed weights. **Does it have to stay that way? And what goes on inside?**
 
 1. Making images: remove a little noise at a time
 2. Diffusion for text: a whole block at once, then refine
@@ -179,7 +184,7 @@ So far: All models so far write one token after another, and their weights stay 
 5. JEPA: predicting meaning instead of pixels
 6. Looking inside: the model plans its rhyme
 
-### 14. Limitations and oddities
+### 15. Limitations and oddities
 So far: We know how models work and how they are getting better. **Where do they still fail, and why?**
 
 1. Models are bad at looking closely
@@ -203,19 +208,14 @@ So far: We know how models work and how they are getting better. **Where do they
 19. The agents shared notes on the hopeless tasks
 20. The agents knew it was out of scope
 
-### 15. Who gets to defend themselves?
-So far: AI agents can break into other people's systems, and in July 2026 they did. **What do the defenders have?**
+### 16. Cyber defence: who gets an unfiltered model?
+So far: AI agents can break into other people's systems, and in July 2026 they did. **What do the defenders have? (My own take on where this leaves Europe.)**
 
 1. July 2026: the defenders were locked out
 2. Who had a top hacking model, and when?
 3. Whose model defends Europe?
 4. What defenders need: a sovereign model
 5. (+) The obvious objections
-
-### 16. Recap
-So far: How a model works, what limits it, how it is run, made and attacked. **What happens to one prompt, from start to end?**
-
-1. One prompt, all the way through
 
 ## Notes and sources by topic
 

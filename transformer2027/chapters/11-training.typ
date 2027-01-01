@@ -1,6 +1,7 @@
 #import "../theme.typ": *
 
-= How a model is made
+= Training, RL, and reasoning models
+#act("Act III · Training, agents, and the full loop")
 #sofar[In all chapters up to here, the weights were simply given.][Where do they come from?]
 
 == Four stages, four kinds of feedback

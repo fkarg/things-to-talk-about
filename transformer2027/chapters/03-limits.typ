@@ -1,6 +1,6 @@
 #import "../theme.typ": *
 
-= What limits a model
+= Hardware bottlenecks: memory, bandwidth, compute
 #sofar[For each new token, every layer looks back at all earlier tokens and then does some computing of its own.][What does this cost, and what does the hardware wait for?]
 
 == Four things a chip can run out of

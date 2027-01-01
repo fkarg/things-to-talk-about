@@ -1,6 +1,6 @@
 #import "../theme.typ": *
 
-= Speed, price or quality?
+= Serving tradeoffs: latency, throughput, and local vs. API
 #sofar[There are three big levers: fewer bits, bigger batches and guessing ahead.][What do they add up to, and who benefits?]
 
 == Fast for each user, or a lot for everyone?
@@ -22,30 +22,32 @@
     draw.line(..ps.map(((n, x, y)) => (sx(x), sy(y))), stroke: 3pt + c)
     for (n, x, y) in ps { draw.circle((sx(x), sy(y)), radius: if n == none { 0.1 } else { 0.18 }, fill: c, stroke: 1pt + white) }
   }
+  curve(((none, 456.6, 42.6), (none, 450.5, 51.6), (none, 446.4, 63.6), (none, 359.7, 110.4), (none, 268.8, 176.2), (none, 188.0, 327.4), (16, 75.7, 599.6)), luma(150))
   curve(((1, 869.6, 50), (none, 793.7, 151), (none, 757.6, 199), (none, 671.1, 287), (none, 625, 385), (12, 483.1, 612), (none, 243.9, 1590), (50, 212.8, 2179), (none, 164.2, 3314), (none, 100.8, 4659), (none, 63, 5914), (256, 40.8, 6464)), blue)
   curve(((30, 625, 1528), (none, 571.4, 2303), (none, 492.6, 3625), (none, 337.8, 5481), (none, 238.1, 7439), (none, 221.7, 7986), (none, 164.2, 9044), (281, 131.8, 9937)), violet)
   curve(((14, 1075.3, 750), (none, 885, 1141), (150, 595.2, 7502), (none, 425.5, 11776), (none, 273.2, 18485), (494, 199.6, 21216)), green)
   draw.line((sx(200), 0), (sx(200), sy(35000)), stroke: (paint: muted, thickness: 1pt, dash: "dashed"))
   lbl((sx(200), -0.45), [*200*], size: 0.65em)
-  for (y, c) in ((21000, green), (8300, violet), (2500, blue)) { draw.circle((sx(200), sy(y)), radius: 0.14, fill: white, stroke: 1.5pt + c) }
+  for (y, c) in ((21000, green), (8300, violet), (2500, blue), (294, luma(150))) { draw.circle((sx(200), sy(y)), radius: 0.14, fill: white, stroke: 1.5pt + c) }
   let n(x, y, dx, dy, a, t) = lbl((sx(x) + dx, sy(y) + dy), t, anchor: a, size: 0.58em)
+  n(75.7, 599.6, -0.3, 0, "east", [16]); n(456.6, 42.6, 0.25, 0.1, "west", [4 H200s])
   n(869.6, 50, 0.3, 0, "west", [1 agent alone]); n(483.1, 612, -0.3, -0.1, "east", [12]); n(212.8, 2179, 0.25, 0.15, "west", [50]); n(40.8, 6464, -0.1, 0.65, "west", [256 agents \ per GPU])
   n(131.8, 9937, -0.3, 0.1, "east", [281]); n(625, 1528, -0.3, -0.15, "east", [30])
   n(199.6, 21216, -0.3, 0.1, "east", [494]); n(595.2, 7502, 0.3, 0.1, "west", [150]); n(1075.3, 750, 0.3, 0, "west", [14])
   let x = w + 0.6
-  lbl((x, 6.6), [*At 200 tokens/s for \ each user, one GPU gives*], anchor: "west", size: 0.66em)
-  for (i, (c, v, t)) in ((green, [21,000], [Vera Rubin (2026), separate \ prefill servers]), (violet, [8,300], [GB300 (2025), separate \ prefill servers]), (blue, [2,500], [4 GB300s that do both])).enumerate() {
-    let y = 5 - i * 2.05
+  lbl((x, 7.0), [*At 200 tokens/s for \ each user, one GPU gives*], anchor: "west", size: 0.66em)
+  for (i, (c, v, t)) in ((green, [21,000], [Vera Rubin (2026), separate prefill]), (violet, [8,300], [GB300 (2025), separate prefill]), (blue, [2,500], [4 GB300s (shared prefill + decode)]), (luma(150), [300], [4 H200s (2024, no native FP4)])).enumerate() {
+    let y = 5.4 - i * 1.75
     draw.rect((x, y + 0.25), (x + 0.4, y - 0.15), fill: c, stroke: none)
-    lbl((x + 0.6, y + 0.05), strong(v), anchor: "west", size: 0.85em); lbl((x + 0.6, y - 0.4), t, anchor: "north-west", size: 0.56em)
+    lbl((x + 0.6, y + 0.05), strong(v), anchor: "west", size: 0.85em); lbl((x + 0.6, y - 0.42), t, anchor: "north-west", size: 0.56em)
   }
 })
-#key[Batch size trades per-user speed for throughput along a curve, while better hardware and serving setups shift the whole curve outward.]
+#key[Batch size moves along a curve; native FP4, new silicon, and serving setup shift the whole curve by 70x.]
 #src[DeepSeek V4.1-Flash (September 2026) in FP4 with DSpark. Coding agents, many of them waiting for tools at any moment. Prefill GPUs count too. InferenceX, November and December 2026 @semianalysis_inferencex_2026. Limits: calculated, without guessing, after @alderson_economics_2026]
 #speaker-note[GB300 is the B300 in a server with NVIDIA's own CPU. Both axes are logarithmic: every line is ten times the one before. Numbers at the dots: agents per GPU. At 200 tokens per second the values are read between two points.
-Points: 4 GB300s with vLLM; GB300 racks with TileRT (up to 9,400 agents) and SGLang, 30 to 56 GPUs; Rubin with vLLM, 14 to 44 GPUs. The violet and green curves connect setups of different size, each tuned for its point. InferenceX normally divides by the decode GPUs only, here all GPUs count.
+Points: 4 H200s with vLLM (same FP4 checkpoint, widened on the fly since Hopper lacks native FP4 Tensor Cores — ~294 output tok/s/GPU at 200 tok/s/user); 4 GB300s with vLLM (8.5x over H200 on the same 4-GPU setup); GB300 racks with TileRT (up to 9,400 agents) and SGLang, 30 to 56 GPUs; Rubin with vLLM, 14 to 44 GPUs (70x over 4 H200s). The violet and green curves connect setups of different size, each tuned for its point. InferenceX normally divides by the decode GPUs only, here all GPUs count.
 Limits. Bandwidth: 16 billion active weights in 4 bits are 8 GB per pass, 4 GPUs load 31 TB/s. Compute: 15 and 35 PFLOP/s in FP4. An answer token needs 32 billion operations, plus about 4 new prompt tokens at 16 billion each: 135 prompt tokens per answer token, 97 percent of them from the cache. Attention, rejected guesses and links are not counted.
-Why is one user so far below the limit? SemiAnalysis blames latency: a pass consists of thousands of small steps that have to be started and synchronised one after another @semianalysis_tilert_2026. Hopper (H100/H200) is omitted because it lacks native FP4 Tensor Cores (InferenceX runs Hopper in FP8 or different AgentX total-token setups), whereas comparing 4 GB300s, a GB300 rack, and Vera Rubin cleanly isolates serving setup (3.3×) and hardware generation (2.5×) in FP4.]
+Why is one user so far below the limit? SemiAnalysis blames latency: a pass consists of thousands of small steps that have to be started and synchronised one after another @semianalysis_tilert_2026.]
 
 == What does each technique change for the user?
 #lead[All techniques for running a model, from the user's point of view.]

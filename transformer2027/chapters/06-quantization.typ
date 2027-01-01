@@ -1,6 +1,7 @@
 #import "../theme.typ": *
 
-= Running a model: size and speed
+= Quantization: fitting and accelerating models
+#act("Act II · Making it fast and cheap")
 #sofar[The design is leaner now: fewer weights per token and a smaller KV cache.][You have downloaded a model like that. Does it fit in memory, and how fast does it run?]
 
 == First, everything has to fit into memory

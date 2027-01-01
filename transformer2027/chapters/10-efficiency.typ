@@ -1,7 +1,7 @@
 #import "../theme.typ": *
 
-= Efficiency trends
-#sofar[Better designs, better serving and better training all save work.][What does that do to the price?]
+= Inference economics: how fast prices fall
+#sofar[Better architectures, fewer bits, smarter batching and scale all cut inference work.][What does that do to the price over time?]
 
 == Language models get cheaper faster than computers did
 #lead[Many technologies got cheaper over time. How do language models compare?]

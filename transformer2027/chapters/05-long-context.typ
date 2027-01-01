@@ -1,6 +1,6 @@
 #import "../theme.typ": *
 
-= Remembering long conversations
+= Long context: sparse, linear, and compressed attention
 #sofar[A token now needs only a few of the weights. But attention still looks at every earlier token, and the KV cache grows with each one.][How can a model handle a million tokens?]
 
 == FlashAttention: same result, less traffic
