@@ -57,7 +57,7 @@
   let (w, h) = (15.5, 6)
   let sx = scale-fn((1, 2048), w, log: true)
   let sy = scale-fn((100, 100000), h, log: true)
-  axes(w, h, (1, 4, 16, 64, 256, 1024).map(v => (v, [#v])), ((1000, [1,000]), (10000, [10,000]), (100000, [100,000])), sx, sy, xlabel: [users generating at the same time], ylabel: [tokens per second, all users together])
+  axes(w, h, (1, 4, 16, 64, 256, 1024).map(v => (v, [#v])), ((100, [100]), (1000, [1,000]), (10000, [10,000]), (100000, [100,000])), sx, sy, xlabel: [users generating at the same time (log scale)], ylabel: [tokens per second, all users together (log scale)])
   // Seconds per pass: whichever takes longer, moving bytes or computing.
   let rate(n, kv) = n / calc.max((27e9 + n * kv) / 7.75e12, n * 54e9 / 4.5e15)
   let curve(kv, top, c, dash) = {

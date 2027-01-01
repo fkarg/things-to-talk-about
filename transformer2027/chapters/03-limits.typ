@@ -90,7 +90,7 @@
   let (w, h) = (17, 7)
   let sx = scale-fn((2017, 2027), w)
   let sy = scale-fn((1, 40), h, log: true)
-  axes(w, h, (2017, 2019, 2021, 2023, 2025, 2027).map(v => (v, [#v])), (1, 2, 5, 10, 20, 40).map(v => (v, [#v;x])), sx, sy, ylabel: [per GPU, compared with the V100 of 2017])
+  axes(w, h, (2017, 2019, 2021, 2023, 2025, 2027).map(v => (v, [#v])), (1, 2, 5, 10, 20, 40).map(v => (v, [#v;x])), sx, sy, ylabel: [per GPU, compared with the V100 of 2017 (log scale)])
   let gens = ((2017.47, [V100]), (2020.37, [A100]), (2022.72, [H100]), (2024.87, [B200]), (2025.64, [B300]), (2026.75, [Rubin]))
   let series = (((1, 2.5, 7.92, 18, 18, 32), green, [*compute* 32x]), ((1, 1.73, 3.73, 8.58, 8.64, 21.4), accent, [*bandwidth* 21x]), ((1, 2.5, 5, 11.25, 18, 18), blue, [*memory* 18x]))
   for (vs, c, name) in series {

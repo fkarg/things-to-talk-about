@@ -84,17 +84,18 @@
 
 == Under load, only the safest guesses pay off
 #lead[When many users already share each weight load, the extra compute from verifying guesses becomes noticeable.]
-#fig(s: 84%, {
+#fig(s: 75%, {
   let groups = (([1 request], 15.08, 1.99, 18.13, [11 guesses], [3.3x]), ([8 requests], 16.49, 2.14, 19.84, [7 guesses], [2.6x]), ([32 requests], 18.78, 2.61, 28.18, [4 guesses], [1.7x]))
   let k = 0.155
   for (i, (n, a, d, c, g, s)) in groups.enumerate() {
     let x = 1 + i * 7.6
     draw.rect((x, 0), (x + 1.7, a * k), fill: luma(170), stroke: none); lbl((x + 0.85, a * k + 0.35), [#calc.round(a) ms], size: 0.65em)
     draw.rect((x + 1.9, 0), (x + 3.6, c * k), fill: accent, stroke: none); draw.rect((x + 1.9, c * k), (x + 3.6, (c + d) * k), fill: dark, stroke: none)
-    lbl((x + 2.75, (c + d) * k + 0.35), [#calc.round(c + d) ms], size: 0.65em); lbl((x + 2.75, 0.45), text(fill: white, strong(("5.2", "4.7", "3.8").at(i))), size: 0.65em)
+    lbl((x + 2.75, (c + d) * k + 0.35), [#calc.round(c + d) ms], size: 0.65em); lbl((x + 2.75, 0.45), text(fill: white, strong(("5.2 tok", "4.7 tok", "3.8 tok").at(i))), size: 0.58em)
     lbl((x + 1.8, -0.5), strong(n), size: 0.8em); lbl((x + 1.8, -1.15), g, size: 0.65em, fill: muted)
     lbl((x + 1.8, -2.2), [*#s* faster], size: 0.95em)
   }
+  lbl((0.4, 5.4), [time per round (ms)], anchor: "west", size: 0.7em, fill: muted)
   draw.line((0.4, 0), (20.5, 0), stroke: 1pt + muted)
   for (i, (c, t)) in ((luma(170), [normal pass]), (dark, [guess]), (accent, [check, and *tokens gained*])).enumerate() { draw.rect((21.2, 4 - i * 0.8), (21.65, 3.55 - i * 0.8), fill: c, stroke: none); lbl((21.9, 3.78 - i * 0.8), t, anchor: "west", size: 0.7em) }
 })
@@ -167,8 +168,9 @@
 == Two drafters together: copy what stays, guess what is new
 #skippable
 #lead[When code is edited, most of the file stays the same. That part can simply be copied.]
-#fig({
+#fig(s: 94%, {
   let sy(v) = v * 0.62
+  lbl((0.2, 7.2), [speedup over no guessing], anchor: "west", size: 0.72em, fill: muted)
   for (i, (t, vs)) in (([*small edit:* under 5% of the file changes], (7.4, 5.0, 8.0)), ([*rewrite:* 65--70% changes], (1.8, 4.5, 4.8))).enumerate() {
     let x = i * 12.5
     lbl((x + 4.3, 6.4), t, size: 0.8em)
@@ -178,6 +180,8 @@
       lbl((x + 1.7 + j * 2.7, sy(v) + 0.4), [*#v;x*], size: 0.8em); lbl((x + 1.7 + j * 2.7, -0.45), n, size: 0.75em)
     }
     draw.line((x + 0.2, 0), (x + 8.7, 0), stroke: 1pt + muted)
+    draw.line((x + 0.2, sy(1)), (x + 8.7, sy(1)), stroke: (paint: muted, thickness: 0.8pt, dash: "dashed"))
+    if i == 0 { lbl((x + 0.1, sy(1)), [1x], anchor: "east", size: 0.62em, fill: muted) }
   }
 })
 #key[Both together beat either one alone, because they catch different tokens.]

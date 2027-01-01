@@ -133,7 +133,7 @@
   let (w, h) = (15, 4.4)
   let sx = scale-fn((1000, 1000000), w, log: true)
   let sy = scale-fn((0.01, 100), h, log: true)
-  axes(w, h, ((1000, [1k]), (10000, [10k]), (100000, [100k]), (1000000, [1M])), ((0.01, [10 MB]), (0.1, [100 MB]), (1, [1 GB]), (10, [10 GB]), (100, [100 GB])), sx, sy, xlabel: [tokens in the conversation], ylabel: [memory per conversation])
+  axes(w, h, ((1000, [1k]), (10000, [10k]), (100000, [100k]), (1000000, [1M])), ((0.01, [10 MB]), (0.1, [100 MB]), (1, [1 GB]), (10, [10 GB]), (100, [100 GB])), sx, sy, xlabel: [tokens in the conversation (log scale)], ylabel: [memory per conversation (log scale)])
   let l(f, c, d) = draw.line((0, sy(f(1000))), (w, sy(f(1000000))), stroke: (paint: c, thickness: 3pt, dash: d))
   l(n => n * 81920 / 1e9, muted, "dashed"); l(n => n * 20480 / 1e9, accent, none); l(n => 0.0315, blue, none)
   lbl((w + 0.3, sy(82)), [if all 40 had attention: 86 GB], anchor: "west", fill: muted)

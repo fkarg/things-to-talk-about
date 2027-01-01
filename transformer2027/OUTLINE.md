@@ -184,21 +184,22 @@ So far: We know how models work and how they are getting better. **Where do they
 1. Models are bad at looking closely
 2. (+) The seahorse emoji doesn't exist
 3. Finding a passage is easier than following links
-4. Reliable work is much shorter than possible work
-5. (+) Measuring developer speedup is getting harder
-6. Making things up: not knowing, but answering anyway
-7. People also like flattery
-8. Push hard enough, and it changes its answer
-9. Prompt injection: a web page gives your agent orders
-10. With enough tries, the attacker still gets in
-11. Containing a compromised agent
-12. (+) Lab oddities: hidden and compressed reasoning
-13. (+) Lab oddities: what happens behind the API
-14. Models notice when they are being tested
-15. You get what you reward
-16. July 2026: agents broke out of a test
-17. The agents shared notes on the hopeless tasks
-18. The agents knew it was out of scope
+4. Task length is doubling every few months
+5. Reliable work is much shorter than possible work
+6. (+) Measuring developer speedup is getting harder
+7. Making things up: not knowing, but answering anyway
+8. People also like flattery
+9. Push hard enough, and it changes its answer
+10. Prompt injection: a web page gives your agent orders
+11. With enough tries, the attacker still gets in
+12. Containing a compromised agent
+13. (+) Lab oddities: hidden and compressed reasoning
+14. (+) Lab oddities: what happens behind the API
+15. Models notice when they are being tested
+16. You get what you reward
+17. July 2026: agents broke out of a test
+18. The agents shared notes on the hopeless tasks
+19. The agents knew it was out of scope
 
 ### 15. Who gets to defend themselves?
 So far: AI agents can break into other people's systems, and in July 2026 they did. **What do the defenders have?**

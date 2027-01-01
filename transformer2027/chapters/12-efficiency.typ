@@ -9,7 +9,7 @@
   let (w, h) = (16, 7.2)
   let sx = scale-fn((0, 20), w)
   let sy = scale-fn((0.000002, 1), h, log: true)
-  axes(w, h, (0, 5, 10, 15, 20).map(v => (v, [#v])), ((1, [\$100]), (0.1, [\$10]), (0.01, [\$1]), (0.001, [10 ct]), (0.0001, [1 ct]), (0.00001, [0.1 ct])), sx, sy, xlabel: [years later], ylabel: [what \$100 worth of it costs later])
+  axes(w, h, (0, 5, 10, 15, 20).map(v => (v, [#v])), ((1, [\$100]), (0.1, [\$10]), (0.01, [\$1]), (0.001, [10 ct]), (0.0001, [1 ct]), (0.00001, [0.1 ct])), sx, sy, xlabel: [years later], ylabel: [what \$100 worth of it costs later (log scale)])
   let line(ps, c, t) = draw.line(..ps.map(((x, y)) => (sx(x), sy(y))), stroke: t + c)
   line(((0, 1), (5, 0.981), (10, 0.779), (15, 0.46), (20, 0.385)), muted, 2pt)
   line(((0, 1), (1, 0.802), (2, 0.639), (3, 0.729), (4, 0.684), (5, 0.576), (6, 0.494), (7, 0.397), (8, 0.301), (9, 0.292), (10, 0.204), (11, 0.146), (12, 0.113), (13, 0.101), (14, 0.0871), (15, 0.0746), (16, 0.0712), (17, 0.0747), (18, 0.0665), (19, 0.0598), (20, 0.057)), green, 2pt)
@@ -30,7 +30,7 @@
   let (w, h) = (18, 7.6)
   let sx = scale-fn((0, 2.65), w)
   let sy = scale-fn((0.00005, 1), h, log: true)
-  axes(w, h, ((0, [Jan 2024]), (0.5, [Jul]), (1, [Jan 2025]), (1.5, [Jul]), (2, [Jan 2026]), (2.5, [Jul])), ((1, [\$1]), (0.1, [10 ct]), (0.01, [1 ct]), (0.001, [0.1 ct]), (0.0001, [0.01 ct])), sx, sy, ylabel: [lowest price per question to reach this score])
+  axes(w, h, ((0, [Jan 2024]), (0.5, [Jul]), (1, [Jan 2025]), (1.5, [Jul]), (2, [Jan 2026]), (2.5, [Jul])), ((1, [\$1]), (0.1, [10 ct]), (0.01, [1 ct]), (0.001, [0.1 ct]), (0.0001, [0.01 ct])), sx, sy, ylabel: [lowest price per question to reach this score (log scale)])
   let stairs(ps, c) = {
     let line = ()
     for (i, (x, y)) in ps.enumerate() {
@@ -46,11 +46,11 @@
   stairs(((1.93, 0.0971), (2.018, 0.0453), (2.248, 0.0277), (2.338, 0.0103), (2.428, 0.00603)), violet)
   let n(x, y, s, a) = lbl((sx(x), sy(y)), s, anchor: a, size: 0.6em)
   n(0.2, 0.075, [Claude 3 Opus (Mar 2024)], "west"); n(0.64, 0.0005, [WizardLM-2 (Apr)], "east"); n(0.87, 0.00033, [Gemini 1.5 Flash (May 2024)], "west")
-  n(1.3, 0.3, [o3 (Apr 2025)], "east"); n(1.47, 0.0052, [Gemini 2.5 Pro (Jun 2025)], "west"); n(2.2, 0.0014, [Qwen3.5-Flash (Feb 2026)], "east"); n(2.55, 0.00017, [GPT-5.6 Luna (Jul 2026)], "east")
+  n(1.3, 0.3, [o3 (Apr 2025)], "east"); n(1.47, 0.0052, [Gemini 2.5 Pro (Jun 2025)], "west"); n(2.2, 0.0014, [Qwen3.5-Flash (Feb 2026)], "east"); lbl((sx(2.55), sy(0.00038)), [GPT-5.6 Luna (Jul 2026)], anchor: "east", size: 0.6em, fill: accent.darken(15%))
   n(1.97, 0.14, [Gemini 3 Pro (Nov 2025)], "west")
-  lbl((w + 0.3, sy(0.00603)), [*88% right*], anchor: "west", size: 0.75em)
-  lbl((w + 0.3, sy(0.0006)), [*81% right*], anchor: "west", size: 0.75em)
-  lbl((w + 0.3, sy(0.000085)), [*44% right*], anchor: "west", size: 0.75em)
+  lbl((w + 0.3, sy(0.00603)), [*88% right*], anchor: "west", size: 0.75em, fill: violet)
+  lbl((w + 0.3, sy(0.000412)), [*81% right*], anchor: "west", size: 0.75em, fill: accent)
+  lbl((w + 0.3, sy(0.000085)), [*44% right*], anchor: "west", size: 0.75em, fill: blue)
 })
 #key[81% right: from 30 cents to 0.04 cents in 15 months.]
 #src[Test: GPQA Diamond (graduate-level, "Google-proof" questions), multiple choice, guessing gives 25%. Each point: a new cheapest model, on the day its price was recorded. In brackets: its release. Calculated from Epoch AI's data @roodman_inferencecost_2026]
@@ -62,7 +62,7 @@
   let (w, h) = (17, 7)
   let sx = scale-fn((0, 24), w)
   let sy = scale-fn((0.5, 200), h, log: true)
-  axes(w, h, (0, 3, 6, 12, 18, 24).map(v => (v, [#v])), (1, 10, 100).map(v => (v, [\$#v])), sx, sy, xlabel: [months after a score was first reached], ylabel: [lowest price for the same score])
+  axes(w, h, (0, 3, 6, 12, 18, 24).map(v => (v, [#v])), (1, 10, 100).map(v => (v, [\$#v])), sx, sy, xlabel: [months after a score was first reached], ylabel: [lowest price for the same score (log scale)])
   let ps = ((0, 100), (3, 37.5), (6, 16.8), (9, 8.5), (12, 4.7), (15, 2.8), (18, 1.7), (21, 1.1), (24, 0.75))
   draw.line(..ps.map(((x, y)) => (sx(x), sy(y))), stroke: 3pt + accent)
   for (x, y) in ps { draw.circle((sx(x), sy(y)), radius: 0.17, fill: accent, stroke: 1pt + white) }
@@ -78,13 +78,15 @@
   let (w, h) = (17, 6.6)
   let sx = scale-fn((0.9, 2.65), w)
   let sy = scale-fn((0.001, 100), h, log: true)
-  axes(w, h, ((1, [Jan 2025]), (1.5, [Jul]), (2, [Jan 2026]), (2.5, [Jul])), ((100, [\$100]), (10, [\$10]), (1, [\$1]), (0.1, [10 ct]), (0.01, [1 ct]), (0.001, [0.1 ct])), sx, sy, ylabel: [price per hard maths problem])
+  axes(w, h, ((1, [Jan 2025]), (1.5, [Jul]), (2, [Jan 2026]), (2.5, [Jul])), ((100, [\$100]), (10, [\$10]), (1, [\$1]), (0.1, [10 ct]), (0.01, [1 ct]), (0.001, [0.1 ct])), sx, sy, ylabel: [price per hard maths problem (log scale)])
   let ps = ((1.336, 0.638), (1.613, 0.128), (2.248, 0.113), (2.338, 0.0874), (2.541, 0.0699), (2.587, 0.0021))
   let line = ()
   for (i, (x, y)) in ps.enumerate() { if i > 0 { line.push((sx(x), sy(ps.at(i - 1).at(1)))) }; line.push((sx(x), sy(y))) }
   line.push((w, sy(0.0021)))
   draw.line(..line, stroke: 2.5pt + blue)
   for (x, y) in ps { draw.circle((sx(x), sy(y)), radius: 0.15, fill: blue, stroke: 1pt + white) }
+  lbl((sx(1.336) - 0.35, sy(0.36)), [64 ct], anchor: "east", size: 0.6em, fill: blue)
+  lbl((w + 0.2, sy(0.0021)), [*0.2 ct* \ (300x cheaper)], anchor: "west", size: 0.62em, fill: blue)
   for (x, y, n, a) in ((1.336, 0.731, [36%: o4-mini], "east"), (1.613, 0.262, [47%: GPT-5 mini], "west"), (1.834, 9.15, [56%: GPT-5 Pro], "west"), (2.168, 2.39, [66%: Claude Opus 4.6], "east"), (2.248, 22.1, [82%: GPT-5.4 Pro], "west"), (2.541, 0.625, [89%: GPT-5.6 Sol], "east")) {
     draw.circle((sx(x), sy(y)), radius: 0.24, fill: accent, stroke: 1pt + white)
     if a == "north" { lbl((sx(x), sy(y) + 0.5), n, size: 0.6em) } else { lbl((sx(x) + (if a == "west" { 0.4 } else { -0.4 }), sy(y)), n, anchor: a, size: 0.6em) }

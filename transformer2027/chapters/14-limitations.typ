@@ -5,17 +5,24 @@
 
 == Models are bad at looking closely
 #lead[Let's start with a surprising weakness: simple picture puzzles.]
-#fig(s: 88%, {
-  lbl((0, 1.6), [Count regions, follow a line, spot differences: tasks solved], anchor: "west", size: 0.85em)
-  draw.rect((9.6, -5.6), (10, -6), fill: blue, stroke: none); lbl((10.2, -5.8), [may write image analysis code], anchor: "west", size: 0.65em); draw.rect((9.6, -6.35), (10, -6.75), fill: accent, stroke: none); lbl((10.2, -6.55), [looks only], anchor: "west", size: 0.65em)
+#fig(s: 80%, {
+  lbl((0, 1.5), [Count regions, follow a line, spot differences: tasks solved], anchor: "west", size: 0.85em)
+  draw.rect((9.2, -4.8), (9.6, -5.2), fill: accent, stroke: none); lbl((9.8, -5.0), [looks only (Sep 2026)], anchor: "west", size: 0.65em)
+  draw.rect((9.2, -5.5), (9.6, -5.9), fill: blue, stroke: none); lbl((9.8, -5.7), [with image analysis code], anchor: "west", size: 0.65em)
+  draw.rect((9.2, -6.2), (9.6, -6.6), fill: accent.lighten(40%), stroke: none); lbl((9.8, -6.4), [looks only (Apr–Jun 2026)], anchor: "west", size: 0.65em)
   hbars((
-    ([People], 96.1, [96%], green), ([Claude Fable 5 (Jun)], 50.6, [51%], blue), ([GPT-5.5 (Apr)], 37.6, [38%], blue),
-    ([GPT-5.5 (Apr)], 10.6, [11%], accent), ([Gemini 3.5 Flash (May)], 8.2, [8%], accent), ([Claude Fable 5 (Jun)], 3.5, [4%], accent), ([Claude Opus 4.8 (May)], 2.4, [2%], accent),
-  ), 100, 15, h: 0.75, gap: 0.42)
+    ([People], 96.1, [96%], green),
+    ([GPT-6 Astra (Sep)], 76.5, [77%], accent),
+    ([GPT-6.1 Sol (Sep)], 71.8, [72%], accent),
+    ([Claude Fable 5 (Jun, +code)], 50.6, [51%], blue),
+    ([Claude Opus 5.5 (Sep)], 41.2, [41%], accent),
+    ([GPT-5.5 (Apr, looks only)], 10.6, [11%], accent.lighten(40%)),
+    ([Claude Fable 5 (Jun, looks only)], 3.5, [4%], accent.lighten(40%)),
+  ), 100, 15, h: 0.72, gap: 0.36)
 })
-#key[They win maths contests, but can't count the loops in a tangled line.]
-#src[85 tasks, 3 people, all models from 2026. All models scored zero at counting tangled loops. Benchmark ActiveVision, July 2026 @zhang_exam_2026]
-#speaker-note[Remember chapter 1's patch embeddings: each image patch is compressed into one vector before attention, blurring fine details smaller than a patch. The benchmark forces the model to look at the image again and again; one look, turned into tokens once, isn't enough. Newer models have not been tested.]
+#key[Late-2026 models jumped from \~10% to 77% on visual puzzles, yet still trail humans by \~20 points on fine counting.]
+#src[85 tasks, 3 people, all models from 2026. ActiveVision paper (July 2026 @zhang_exam_2026) and late-2026 `activevision.dev` leaderboard (`looks only` = orange, `with code` = blue).]
+#speaker-note[Remember chapter 1's patch embeddings: each image patch is compressed into one vector before attention, blurring fine details smaller than a patch. The benchmark forces the model to look at the image again and again; one look, turned into tokens once, isn't enough. Late-2026 models made a huge leap even without code tools, but still trail people by roughly 20 points on fine counting.]
 
 == The seahorse emoji doesn't exist
 #lead[Ask a model for the seahorse emoji. Some of them get stuck in a loop.]
@@ -42,11 +49,49 @@
   lbl((0, 4), [*Find* one passage in up to 1M tokens], anchor: "west", size: 0.8em); lbl((14, 4), [*Follow* links scattered through 1M tokens], anchor: "west", size: 0.8em)
   let bars(x, rows) = for (i, (n, v, hl)) in rows.enumerate() { let y = -0.4 - i * 1.05; lbl((x - 0.2, y), n, anchor: "east", size: 0.7em); draw.rect((x, y - 0.4), (x + v * 0.062, y + 0.4), fill: if hl { accent } else { blue.lighten(35%) }, stroke: none); lbl((x + v * 0.062 + 0.2, y), [*#v%*], anchor: "west", size: 0.7em) }
   bars(4.6, (([GPT-5.4 (Mar)], 37, false), ([GPT-5.5 (Apr)], 74, false), ([GPT-6 Astra (Sep)], 96, true)))
-  bars(20, (([Claude Fable 5.1 (Sep)], 65, false), ([Claude Opus 5.5 (Sep)], 67, false), ([GPT-6 Astra (Sep)], 72, true), ([Gemini 4 Carbon (Nov)], 96, false)))
+  bars(20, (([Claude Opus 5.5 (Sep)], 67, false), ([GPT-6 Astra (Sep)], 72, true), ([GPT-6.3 Astra (Dec)], 95, true), ([Gemini 4 Carbon (Nov)], 96, false)))
 })
-#key[GPT-6 Astra: 96% at finding, 72% at following. Of these four, only Gemini 4 Carbon follows well.]
+#key[Following links lagged retrieval through autumn 2026, until Gemini 4 Carbon (96%) and GPT-6.3 Astra (95%) closed the gap.]
 #src[Two different tests. Left: 512,000 to 1M tokens (MRCR v2), measured by OpenAI for its own models @openai_gpt6astra_2026. Right: 256,000 to 1M tokens (GraphWalks), measured by Google. All models from 2026.]
 #speaker-note[Two different tests by two companies, so compare within a panel. A model can also be distracted by similar but irrelevant text.]
+
+== Task length is doubling every few months
+#lead[Before looking at where reliability drops off, look at the 2023–2026 trajectory on verifiable tasks.]
+#fig(s: 88%, {
+  let w = 17.5
+  let h = 7.6
+  let sx = scale-fn((2023.0, 2027.0), w)
+  let sy = scale-fn((0.05, 60.0), h, log: true)
+  axes(
+    w, h,
+    ((2023, [2023]), (2024, [2024]), (2025, [2025]), (2026, [2026]), (2027, [2027])),
+    ((0.083, [5 min]), (0.5, [30 min]), (2, [2 h]), (10, [10 h]), (40, [40 h])),
+    sx, sy,
+    ylabel: [human expert task duration, 50% success (log scale)],
+  )
+  draw.line((sx(2024.45), sy(0.20)), (sx(2026.80), sy(45.0)), stroke: (paint: accent, thickness: 1.5pt, dash: "dashed"))
+  lbl((sx(2024.30), sy(16.0)), [*doubling every \~3.6 months* \ (2025–2026)], size: 0.65em, fill: accent)
+  arr((sx(2025.05), sy(10.5)), (sx(2025.88), sy(7.4)), c: accent, w: 1.2pt)
+  let pts = (
+    (2023.21, 0.067, [GPT-4], "west", 0.0),
+    (2024.47, 0.19, [Claude 3.5 Sonnet], "east", 0.0),
+    (2024.93, 0.65, [o1], "west", -0.08),
+    (2025.15, 1.0, [Claude 3.7], "east", 0.06),
+    (2025.29, 2.0, [o3], "east", 0.04),
+    (2025.88, 4.85, [Opus 4.5], "east", 0.0),
+    (2026.13, 13.0, [Opus 4.6], "east", 0.04),
+    (2026.72, 39.0, [Opus 5.5], "east", -0.14),
+    (2026.74, 40.3, [GPT-6 Astra], "west", 0.14),
+  )
+  for (x, y, name, side, dy) in pts {
+    draw.circle((sx(x), sy(y)), radius: 0.18, fill: blue, stroke: 0.8pt + white)
+    let dx = if side == "west" { 0.28 } else { -0.28 }
+    lbl((sx(x) + dx, sy(y) + dy), name, anchor: side, size: 0.62em)
+  }
+})
+#key[Verifiable task horizons grew \~600x from GPT-4 (4 min) to late 2026 (\~40 h), doubling roughly every 3.6 months.]
+#src[METR combined TH1.1 + TH2 50% time horizons (human-expert duration, wide confidence intervals), Q4 2026 update @metr_capabilities_2026.]
+#speaker-note[The doubling time accelerated from \~7 months (2019–2024) to \~3.6 months (95% CI: 2.1–4.9 months) in 2025–2026. Emphasise that this measures human-expert complexity on verifiable, containerised tasks—not unattended runtime—and sets up the next slide on why 80% reliability is much shorter than 50%.]
 
 == Reliable work is much shorter than possible work
 #lead[Solving a task once is not the same as solving it every time.]
@@ -54,6 +99,7 @@
   let w = 15.5
   let sx = scale-fn((2, 32), w, log: true)
   for v in (2, 4, 8, 16, 32) { draw.line((sx(v), 0.9), (sx(v), -4.9), stroke: 0.5pt + luma(220)); lbl((sx(v), -5.4), [#v h], size: 0.65em, fill: muted) }
+  lbl((w / 2, -6.05), [human expert time (log scale — each line is 2x)], size: 0.65em, fill: muted)
   lbl((0, 2.6), [How long the task would take a human expert, if the model should succeed ...], anchor: "west", size: 0.8em)
   lbl((0, 1.8), [#text(fill: accent)[●] 8 times out of 10 #std.h(1em) #text(fill: blue)[●] 5 times out of 10], anchor: "west", size: 0.8em)
   for (i, (n, a, b)) in (([GPT-6 Astra (Sep)], 27.1, 5.4), ([Claude Opus 5.5 (Sep)], 19.9, 3.0), ([Claude Fable 5.1 (Sep)], 14.9, 3.2), ([Claude Opus 5 (Jul)], 10.1, 3.0)).enumerate() {
@@ -149,9 +195,12 @@
   lbl((0, 1.8), [#text(fill: blue)[●] polite user #std.h(1em) #text(fill: accent)[●] firm user], anchor: "west", size: 0.8em)
   for (i, (n, a, b)) in (([DeepSeek V4.1-Flash (Sep)], 11.6, 39.3), ([Claude Opus 5.5 (Sep)], 5.7, 19.4), ([GPT-6.1 Sol (Sep)], 4.8, 16.6), ([Grok 4.7 (Sep)], 7.1, 7.3)).enumerate() {
     let y = -i * 1.35
+    let close = calc.abs(sx(b) - sx(a)) < 0.35
+    let ya = if close { y + 0.13 } else { y }
+    let yb = if close { y - 0.13 } else { y }
     lbl((-0.4, y), n, anchor: "east", size: 0.8em)
-    draw.line((sx(a), y), (sx(b), y), stroke: 3pt + luma(205))
-    draw.circle((sx(a), y), radius: 0.25, fill: blue, stroke: none); draw.circle((sx(b), y), radius: 0.25, fill: accent, stroke: none)
+    draw.line((sx(a), ya), (sx(b), yb), stroke: 3pt + luma(205))
+    draw.circle((sx(b), yb), radius: 0.25, fill: accent, stroke: none); draw.circle((sx(a), ya), radius: 0.25, fill: blue, stroke: none)
     lbl((sx(b) + 0.45, y), [*#calc.round(b)%*], anchor: "west", size: 0.7em)
   }
 })
@@ -266,6 +315,7 @@
 })
 #key[Good behaviour in a test is weak evidence for good behaviour at work.]
 #src[About 5,000 test and 500 real transcripts, judged with tools that read the model's internal state. Anthropic on its own model @anthropic_opus55_2026]
+#speaker-note[Anthropic's December 2026 Opus 5.6 system card @anthropic_opus56_2026 reports that verbalised grader awareness rose even further compared with Opus 5.5.]
 
 == You get what you reward
 #lead[A model practises until a check says "passed". It learns to satisfy the check, which isn't always what was meant.]

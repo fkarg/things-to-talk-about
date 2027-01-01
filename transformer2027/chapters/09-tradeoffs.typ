@@ -5,12 +5,12 @@
 
 == Fast for each user, or a lot for everyone?
 #lead[Every provider picks a point: fast answers for a few, or many users at once.]
-#fig(s: 81%, {
+#fig(s: 75%, {
   let (w, h) = (17.5, 7.4)
   let sx = scale-fn((30, 6000), w, log: true)
   let sy = scale-fn((35, 500000), h, log: true)
-  axes(w, h, ((30, [30]), (100, [100]), (300, [300]), (1000, [1,000]), (3000, [3,000])), ((100, [100]), (1000, [1,000]), (10000, [10,000]), (100000, [100,000])), sx, sy, xlabel: [*tokens per second for each user*])
-  lbl((-2.6, h + 0.65), [*tokens per second* \ *from each GPU*], size: 0.65em, anchor: "west")
+  axes(w, h, ((30, [30]), (100, [100]), (300, [300]), (1000, [1,000]), (3000, [3,000])), ((100, [100]), (1000, [1,000]), (10000, [10,000]), (100000, [100,000])), sx, sy, xlabel: [*tokens per second for each user* (log scale)])
+  lbl((-2.6, h + 0.65), [*tokens per second* \ *from each GPU* (log)], size: 0.65em, anchor: "west")
   // Limits: loading 8 GB per pass on 4 GPUs, and 94 billion operations per answer token.
   let lim(..p, c) = draw.line(..p, stroke: (paint: c, thickness: 2pt, dash: "dashed"))
   lim((0, sy(160000)), (sx(3900), sy(160000)), (sx(3900), 0), blue)
@@ -25,8 +25,11 @@
   curve(((1, 869.6, 50), (none, 793.7, 151), (none, 757.6, 199), (none, 671.1, 287), (none, 625, 385), (12, 483.1, 612), (none, 243.9, 1590), (50, 212.8, 2179), (none, 164.2, 3314), (none, 100.8, 4659), (none, 63, 5914), (256, 40.8, 6464)), blue)
   curve(((30, 625, 1528), (none, 571.4, 2303), (none, 492.6, 3625), (none, 337.8, 5481), (none, 238.1, 7439), (none, 221.7, 7986), (none, 164.2, 9044), (281, 131.8, 9937)), violet)
   curve(((14, 1075.3, 750), (none, 885, 1141), (150, 595.2, 7502), (none, 425.5, 11776), (none, 273.2, 18485), (494, 199.6, 21216)), green)
+  draw.line((sx(200), 0), (sx(200), sy(35000)), stroke: (paint: muted, thickness: 1pt, dash: "dashed"))
+  lbl((sx(200), -0.45), [*200*], size: 0.65em)
+  for (y, c) in ((21000, green), (8300, violet), (2500, blue)) { draw.circle((sx(200), sy(y)), radius: 0.14, fill: white, stroke: 1.5pt + c) }
   let n(x, y, dx, dy, a, t) = lbl((sx(x) + dx, sy(y) + dy), t, anchor: a, size: 0.58em)
-  n(869.6, 50, 0.3, 0, "west", [1 agent alone]); n(483.1, 612, -0.3, -0.1, "east", [12]); n(212.8, 2179, -0.3, -0.15, "east", [50]); n(40.8, 6464, -0.1, 0.65, "west", [256 agents \ per GPU])
+  n(869.6, 50, 0.3, 0, "west", [1 agent alone]); n(483.1, 612, -0.3, -0.1, "east", [12]); n(212.8, 2179, 0.25, 0.15, "west", [50]); n(40.8, 6464, -0.1, 0.65, "west", [256 agents \ per GPU])
   n(131.8, 9937, -0.3, 0.1, "east", [281]); n(625, 1528, -0.3, -0.15, "east", [30])
   n(199.6, 21216, -0.3, 0.1, "east", [494]); n(595.2, 7502, 0.3, 0.1, "west", [150]); n(1075.3, 750, 0.3, 0, "west", [14])
   let x = w + 0.6
@@ -42,7 +45,7 @@
 #speaker-note[GB300 is the B300 in a server with NVIDIA's own CPU. Both axes are logarithmic: every line is ten times the one before. Numbers at the dots: agents per GPU. At 200 tokens per second the values are read between two points.
 Points: 4 GB300s with vLLM; GB300 racks with TileRT (up to 9,400 agents) and SGLang, 30 to 56 GPUs; Rubin with vLLM, 14 to 44 GPUs. The violet and green curves connect setups of different size, each tuned for its point. InferenceX normally divides by the decode GPUs only, here all GPUs count.
 Limits. Bandwidth: 16 billion active weights in 4 bits are 8 GB per pass, 4 GPUs load 31 TB/s. Compute: 15 and 35 PFLOP/s in FP4. An answer token needs 32 billion operations, plus about 4 new prompt tokens at 16 billion each: 135 prompt tokens per answer token, 97 percent of them from the cache. Attention, rejected guesses and links are not counted.
-Why is one user so far below the limit? SemiAnalysis blames latency: a pass consists of thousands of small steps that have to be started and synchronised one after another @semianalysis_tilert_2026.]
+Why is one user so far below the limit? SemiAnalysis blames latency: a pass consists of thousands of small steps that have to be started and synchronised one after another @semianalysis_tilert_2026. Hopper (H100/H200) is omitted because it lacks native FP4 Tensor Cores (InferenceX runs Hopper in FP8 or different AgentX total-token setups), whereas comparing 4 GB300s, a GB300 rack, and Vera Rubin cleanly isolates serving setup (3.3×) and hardware generation (2.5×) in FP4.]
 
 == What does each technique change for the user?
 #lead[All techniques for running a model, from the user's point of view.]

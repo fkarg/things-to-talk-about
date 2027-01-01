@@ -104,7 +104,7 @@
   let cx = (7.0, 12.2)
   lbl((cx.at(0), 1.85), [*bits per weight*], size: 0.72em)
   lbl((cx.at(1), 2.1), [*range*], size: 0.72em); lbl((cx.at(1), 1.3), [across groups \ (12 within a group)], size: 0.58em, fill: muted)
-  lbl((16.2, 2.1), [*precision*], anchor: "west", size: 0.72em); lbl((16.2, 1.45), [typical rounding error, real weights], anchor: "west", size: 0.6em, fill: muted)
+  lbl((16.2, 2.1), [*precision*], anchor: "west", size: 0.72em); lbl((16.2, 1.45), [typical rounding error (lower is better)], anchor: "west", size: 0.6em, fill: muted)
   for (i, (n, sub, b, r, e, c)) in (
     ([FP8], [], [8], [230,000], 2.65, blue),
     ([NVFP4], [16 weights share a scale], [4.5], [2,800,000], 8.6, accent),
@@ -116,6 +116,7 @@
     lbl((cx.at(0), y), b, size: 0.85em); lbl((cx.at(1), y), r, size: 0.85em)
     draw.rect((16.2, y - 0.42), (16.2 + e * 0.6, y + 0.42), fill: c, stroke: none); lbl((16.2 + e * 0.6 + 0.25, y), [*#calc.round(e, digits: 1)%*], anchor: "west", size: 0.75em)
   }
+  draw.line((16.2, 0.7), (16.2, -5.2), stroke: 1pt + muted)
 })
 #key[Shared scales restore the range across groups, while each group of 16 or 32 weights still spans only 12x.]
 #src[Range of NVFP4: across groups. Within one group it stays at 12. Precision: own measurement on 12 expert matrices of Nemotron 3.5 Super (October 2026), as published in 16 bits @nvidia_nemotron35_2026. Formats: @nvidia_pretraining_2025 @rouhani_microscaling_2023]
@@ -251,6 +252,7 @@
     for (k, (b, col, what)) in parts.at(r).enumerate() { let yy = y + 0.15 - k * 0.72; draw.rect((-8.4, yy - 0.27), (-6.8, yy + 0.27), fill: col, stroke: none); lbl((-7.6, yy), text(fill: white, strong(b)), size: 0.55em); lbl((-6.6, yy), what, anchor: "west", size: 0.62em) }
     let seen = (:)
     for v in vs { let k = str(calc.round(v * 5)); let i = seen.at(k, default: 0); seen.insert(k, i + 1); draw.circle((sx(v), y - 0.6 + i * 0.44), radius: 0.19, fill: c, stroke: 0.7pt + white) }
+    draw.line((sx(m), y - 0.9), (sx(m), y + 0.95), stroke: (paint: c, thickness: 1.6pt, dash: "dashed"))
     lbl((16.6, y), [average *#t*], anchor: "west", size: 0.8em)
   }
 })
