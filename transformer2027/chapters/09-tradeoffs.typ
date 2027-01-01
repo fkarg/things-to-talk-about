@@ -68,7 +68,7 @@ Why is one user so far below the limit? SemiAnalysis blames latency: a pass cons
 })
 #key[Only fewer bits change the answers, and only slightly. Bigger batches trade your speed for a lower price.]
 #src[Own summary. Empty: no clear effect. FP4: on chips that multiply in 4 bits.]
-#speaker-note[Why does speculative decoding say "depends on load" for price? It actually increases total compute (the drafter plus wasted verification FLOPs on rejected guesses). At low or moderate load, GPUs are bandwidth-bound and idle compute is free, so getting more tokens per GPU-second lowers cost; at high batch sizes, compute is already saturated, so speculation adds cost or gets switched off.]
+#speaker-note[Why does speculative decoding say "depends on load" for price? Every accepted token still runs through the big model once during verification, plus drafter and rejected-guess work, so total FLOPs per token actually go up slightly. What drops is HBM bytes loaded per token—and therefore GPU-seconds per token whenever the GPU is memory-bandwidth-bound. At low to moderate load that raises tokens per GPU-hour and lowers cost; once batching already saturates compute, servers dial draft length down so it stays roughly cost-neutral.]
 
 == Your own GPU, or an API?
 #lead[Many users at once make a GPU pay off. What does this mean if you are only one?]

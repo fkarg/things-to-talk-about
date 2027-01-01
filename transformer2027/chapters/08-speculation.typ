@@ -152,7 +152,7 @@
   let rows = (([no guessing], 1, [1x], [1x], luma(170)), ([MTP], 1.96, [2.0x], [--], blue), ([DFlash 2], 2.12, [2.1x], [1.0x], accent), ([DSpark], 2.16, [2.2x], [0.9x], accent), ([EAGLE-4], 2.43, [2.4x], [1.0x], blue))
   lbl((0, 1.4), [*one request:* tokens/s compared with no guessing], anchor: "west", size: 0.75em)
   lbl((20.2, 1.65), [*64 requests*], size: 0.75em)
-  lbl((20.2, 1.05), [under load: gain vanishes], size: 0.58em, fill: muted)
+  lbl((20.2, 1.05), [fixed draft, compute-bound], size: 0.56em, fill: muted)
   hbars(rows.map(((n, v, s, l, c)) => (n, v, s, c)), 2.43, 13, h: 0.95, gap: 0.4, size: 0.8em)
   for (i, (n, v, s, l, c)) in rows.enumerate() {
     let lc = if i == 3 { red } else { muted }
@@ -160,9 +160,9 @@
   }
   lbl((0, -6.6), [#text(fill: blue)[■] one after another #std.h(1em) #text(fill: accent)[■] a whole block at once], anchor: "west", size: 0.7em)
 })
-#key[Every method delivers roughly 2x for a single request, and concurrency dominates the speedup far more than the choice of drafter.]
-#src[Same model, engine and hardware: Qwen3.8-27B (August 2026) on 4 H200s. A different test than the one with 3.3x: longer answers, temperature 1. MTP was only measured with one request. @zeng_speculative_2026]
-#speaker-note[DICE's authors propose their own method on top of EAGLE-4. The drafters were trained on different data. When another group retrained all methods on the same data, the gap between best and worst shrank from 4.6 to 1.5 (arXiv 2610.24993). This test uses temperature 1 and long outputs, so the numbers are lower than on the other slides, which use temperature 0 and at most 256 tokens.]
+#key[All four methods give about 2x for one user; under heavy load, servers shorten drafts rather than wasting compute.]
+#src[Same model, engine and hardware: Qwen3.8-27B (August 2026) on 4 H200s. Fixed draft settings here, so 64 requests hit compute limits; production servers adapt draft length to load. MTP measured at batch 1 only. @zeng_speculative_2026]
+#speaker-note[In this fixed-settings benchmark, 64 concurrent requests saturate compute so the speedup disappears (and fixed-length DSpark dips to 0.9x). In production you wouldn't leave a long draft enabled and accept a regression—serving engines adaptively shorten the draft length as load climbs so you keep whatever speedup is free and never fall below 1x. Also note the drafters were trained on different data: retraining all methods on the same data shrank the gap between best and worst from 4.6 to 1.5 (arXiv 2610.24993).]
 
 == Two drafters together: copy what stays, guess what is new
 #skippable

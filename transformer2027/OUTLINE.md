@@ -192,11 +192,13 @@ So far: We know how models work and how they are getting better. **Where do they
 9. Prompt injection: a web page gives your agent orders
 10. With enough tries, the attacker still gets in
 11. Containing a compromised agent
-12. Models notice when they are being tested
-13. You get what you reward
-14. July 2026: agents broke out of a test
-15. The agents shared notes on the hopeless tasks
-16. The agents knew it was out of scope
+12. (+) Lab oddities: hidden and compressed reasoning
+13. (+) Lab oddities: what happens behind the API
+14. Models notice when they are being tested
+15. You get what you reward
+16. July 2026: agents broke out of a test
+17. The agents shared notes on the hopeless tasks
+18. The agents knew it was out of scope
 
 ### 15. Who gets to defend themselves?
 So far: AI agents can break into other people's systems, and in July 2026 they did. **What do the defenders have?**

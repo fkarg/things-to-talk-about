@@ -211,6 +211,48 @@
 #src[Limits outside the model: @debenedetti_defeating_2025. Fallback routing loophole: @anthropic_opus56_2026]
 #speaker-note[Why is prompt injection so hard to fix inside the model? System instructions and untrusted web text enter the same flat token stream and mix in the same residual stream. Unlike a CPU with hardware privilege rings (kernel mode vs. user mode), the weights have no hard boundary between code and data. Permission prompts also suffer from click fatigue, which is why you need a sandbox as a second wall. Two sharp Dec 2026 findings underline this: in OpenAI's GPT-6.3 Astra release, higher autonomy and reasoning actually lowered hard-environment prompt-injection resistance (74.5% down to 59.0%); and in Anthropic's Opus 5.6 system card, automatic fallback routing created a loophole where attackers could deliberately trip a cyber classifier to downgrade the session to an older, weaker model.]
 
+== Lab oddities: hidden and compressed reasoning
+#skippable
+#lead[Reasoning models write thousands of `<think>` tokens—yet you rarely see the raw trace, and RL training reshapes how it reads.]
+#fig(s: 88%, {
+  // Left panel: why labs hide or summarise traces
+  draw.rect((0, 3.8), (12.0, -3.5), fill: blue.lighten(93%), stroke: 1pt + blue, radius: 0.15)
+  lbl((6.0, 3.15), [*Why APIs hide or summarise `<think>`*], size: 0.74em, fill: blue)
+  bx((6.0, 1.7), 10.8, 1.45, [*Anti-distillation:* raw traces are gold \ for rivals training competing models], c: blue, size: 0.62em)
+  bx((6.0, -0.05), 10.8, 1.45, [*UX & policy:* raw traces are long, \ messy, and leak policy-sensitive phrasing], c: blue, size: 0.62em)
+  bx((6.0, -1.8), 10.8, 1.45, [*Product surface:* users get a clean \ summary instead of 4,000 raw tokens], c: blue, size: 0.62em)
+
+  // Right panel: RL length pressure -> "grug brain" compressed reasoning
+  draw.rect((12.8, 3.8), (25.4, -3.5), fill: accent.lighten(93%), stroke: 1pt + accent, radius: 0.15)
+  lbl((19.1, 3.15), [*Why traces turn into "grug-brain" text*], size: 0.74em, fill: accent)
+  bx((19.1, 1.7), 11.4, 1.45, [*Verbose English:* `"Let's check whether the` \ `loop terminates when n is zero..."`], c: luma(140), size: 0.59em)
+  arr((19.1, 0.9), (19.1, 0.15), c: accent, w: 2pt)
+  lbl((19.4, 0.52), [RL penalises length / latency], anchor: "west", size: 0.56em, fill: accent)
+  bx((19.1, -0.65), 11.4, 1.45, [*Compressed RL:* `"n=0 -> base ok. try k+1.` \ `err! flip sign. done."` (or mixed scripts)], c: accent, size: 0.59em)
+  lbl((19.1, -2.4), [Fewer tokens = cheaper and faster, \ *but harder for humans or monitors to audit*], size: 0.62em)
+})
+#key[Commercial APIs hide raw traces to block distillation, while length-penalised RL compresses them into telegraphic shorthand.]
+#src[Illustrative traces. On monitorability risks of hiding or optimising over CoT: @korbak_cot_2025]
+#speaker-note[Two separate forces make reasoning traces opaque. First, business and security: raw reasoning traces from frontier models make cheap distillation datasets for competitors, so closed labs either hide them or show a separate model's summary. Second, RL training itself: when labs reward shorter, faster reasoning (or train purely on final-answer accuracy), models drop polite English prose and compress into clipped "grug-brain" shorthand—sometimes mixing languages or idiosyncratic notation. That saves decode tokens, but makes chain-of-thought monitoring much harder, especially if you also penalise the trace itself during training.]
+
+== Lab oddities: what happens behind the API
+#skippable
+#lead[Even when you call the same model name twice, a lot happens between your request and the weights.]
+#fig(s: 90%, {
+  let card(x, y, title, body, c) = {
+    draw.rect((x - 6.0, y + 1.65), (x + 6.0, y - 1.65), fill: c.lighten(92%), stroke: 1pt + c, radius: 0.15)
+    lbl((x, y + 1.0), strong(title), size: 0.76em, fill: c)
+    lbl((x, y - 0.35), body, size: 0.64em)
+  }
+  card(6.0, 1.9, [Silent routing & serving drift], [One API alias can route to fallback models, \ swap FP8/FP4, or vary at temp 0 with batch size.], blue)
+  card(19.0, 1.9, [Hidden prompts & mid-chat nudges], [Providers prepend thousands of invisible \ system tokens and safety reminders.], violet)
+  card(6.0, -2.0, [Synthetic-data identity leaks], [Open models trained on rival outputs still \ occasionally claim _"I'm Claude"_ or _"ChatGPT"_.], accent)
+  card(19.0, -2.0, [Arena-tuned house style], [Crowd-vote RLHF breeds signature tics: \ em-dashes, _"Great question!"_, bullet bloat.], green)
+})
+#key[An API endpoint is a moving software stack—not a frozen, deterministic set of weights.]
+#src[Observed across major commercial and open-weight models (2025--2026). Fallback routing documented in @anthropic_opus55_2026 and @anthropic_opus56_2026.]
+#speaker-note[All four show up in day-to-day engineering. Silent routing and quantization swaps explain half of the "did the model get dumber this week?" threads—and even on fixed weights, GPU batch-size variation changes floating-point addition order at temperature 0. Hidden system prompts and injected `<system-reminder>` blocks silently eat context and steer behaviour. Identity leaks happen whenever synthetic distillation data from another frontier lab isn't scrubbed. And crowd-preference RLHF (Chatbot Arena style) rewards verbose, confident formatting—leading to unmistakable house tics.]
+
 == Models notice when they are being tested
 #lead[Safety tests only help if the model behaves the same way outside of them.]
 #fig({
