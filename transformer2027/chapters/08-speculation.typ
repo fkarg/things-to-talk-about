@@ -4,7 +4,7 @@
 #sofar[In a batch, many users share each load of the weights. But everyone still gets only one token per pass.][Can one user get several?]
 
 == Speculative decoding: guess, then check at once
-#lead[Batching amortizes weight loading across users; speculative decoding amortizes it across multiple tokens for a single user.]
+#lead[Batching amortises weight loading across users; speculative decoding amortises it across multiple tokens for a single user.]
 #fig({
   let toks = ("the", "cat", "sat", "on", "my", "bed")
   let x(i) = 7.2 + i * 2.75
@@ -23,7 +23,7 @@
 })
 #key[One pass of the big model produces five tokens here, and wrong guesses only waste compute without changing the output distribution.]
 #src[Invented example @leviathan_fast_2022]
-#speaker-note[Why the output distribution stays exact: the drafter proposes a sequence of k tokens from its distribution q, and the target model computes its own distributions p for all k+1 positions in one parallel pass. Walking left to right, each drafted token x is accepted with probability min(1, p(x)/q(x)). At the first rejection, that token and everything after it are discarded, and a replacement is sampled from the normalized residual distribution norm(max(0, p - q)). If all k guesses pass, the target model also emits one bonus token from p at position k+1. This guarantees every emitted token follows p exactly. At temperature 0, the rule simplifies to keeping a guess iff it matches argmax p. Some engines also offer lossy acceptance thresholds, which do alter the output.]
+#speaker-note[Why the output distribution stays exact: the drafter proposes a sequence of k tokens from its distribution q, and the target model computes its own distributions p for all k+1 positions in one parallel pass. Walking left to right, each drafted token x is accepted with probability min(1, p(x)/q(x)). At the first rejection, that token and everything after it are discarded, and a replacement is sampled from the normalised residual distribution norm(max(0, p - q)). If all k guesses pass, the target model also emits one bonus token from p at position k+1. This guarantees every emitted token follows p exactly. At temperature 0, the rule simplifies to keeping a guess iff it matches argmax p. Some engines also offer lossy acceptance thresholds, which do alter the output.]
 
 == Passes go to the tokens that are hard to predict
 #lead[What does this do to a longer text? After `for (int i =`, almost everyone can guess `0`. The name of the next variable is a real decision.]
@@ -78,13 +78,13 @@
   lbl((34 * k, -0.8), [*20 ms* for 5.2 tokens on average], anchor: "west", size: 0.9em)
   draw.rect((17.4, -2.3), (17.8, -2.7), fill: green, stroke: none); lbl((18.1, -2.5), [one finished token], anchor: "west", size: 0.7em)
 })
-#key[Verification does the same math per token as normal decoding, but amortizes the weight load across the whole draft.]
+#key[Verification does the same maths per token as normal decoding, but amortises the weight load across the whole draft.]
 #src[Measured: Qwen3.8-27B (August 2026), one request on an H200 (2024). Drafter: DFlash 2, explained soon. 12 = 11 guesses and the last known token. Including prompt processing: 3.3x faster. @wan_uno_2026, tables 2 and 3]
 #speaker-note[The authors sell a competing drafter, DFlash 2 is one of their baselines. Eleven guesses plus the last known token make twelve.]
 
 == Under load, only the safest guesses pay off
 #lead[When many users already share each weight load, the extra compute from verifying guesses becomes noticeable.]
-#fig(s: 90%, {
+#fig(s: 84%, {
   let groups = (([1 request], 15.08, 1.99, 18.13, [11 guesses], [3.3x]), ([8 requests], 16.49, 2.14, 19.84, [7 guesses], [2.6x]), ([32 requests], 18.78, 2.61, 28.18, [4 guesses], [1.7x]))
   let k = 0.155
   for (i, (n, a, d, c, g, s)) in groups.enumerate() {

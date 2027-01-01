@@ -83,7 +83,7 @@
 
 == JEPA: predicting meaning instead of pixels
 #lead[Training could change too. JEPA (joint-embedding predictive architecture) predicts an abstract representation instead of the raw input.]
-#fig({
+#fig(s: 90%, {
   let scene(x, y, ball, leaves) = {
     draw.rect((x - 2, y - 1.2), (x + 2, y + 1.2), fill: white, stroke: 1pt + muted)
     draw.line((x - 2, y - 0.75), (x + 2, y - 0.75), stroke: 1pt + muted)
@@ -101,9 +101,9 @@
   lbl((23.1, -0.1), [compare here, \ not in the picture], anchor: "east", size: 0.72em)
   lbl((13.6, -2.9), [where the ball is, not every leaf], size: 0.65em, fill: muted)
 })
-#key[Proven on video and robots; early LLM experiments pair it with next-token prediction for better data efficiency, though not yet at frontier scale.]
+#key[Proven on video and robots; early LLM experiments pair it with next-token prediction, though not yet at frontier scale.]
 #src[Schematic. Video and robots: @assran_vjepa_2025, @maes_leworldmodel_2026. Early LLM work: @huang_llmjepa_2025, @huang_stp_2026]
-#speaker-note[Predicting every pixel wastes effort on things nobody can predict, such as single leaves. V-JEPA 2 watched over a million hours of video, then needed less than 62 hours of robot recordings to pick up and place objects in two labs it had never seen. For language models, LLM-JEPA (2025) and Semantic Tube Prediction (2026) add a JEPA regularizer alongside next-token prediction and report large data-efficiency gains at research scale, though no frontier base model ships with it yet.]
+#speaker-note[Predicting every pixel wastes effort on things nobody can predict, such as single leaves. V-JEPA 2 watched over a million hours of video, then needed less than 62 hours of robot recordings to pick up and place objects in two labs it had never seen. For language models, LLM-JEPA (2025) and Semantic Tube Prediction (2026) add a JEPA regulariser alongside next-token prediction and report large data-efficiency gains at research scale, though no frontier base model ships with it yet.]
 
 == Looking inside: the model plans its rhyme
 #lead[Even a standard token-by-token model can plan ahead. Here is its internal state as it starts the second line of a poem:]

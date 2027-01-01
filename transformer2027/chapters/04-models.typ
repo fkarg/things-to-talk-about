@@ -165,7 +165,7 @@
 
 == Looping: use the same layers three times
 #lead(n: 4)[*Whole layers.* The opposite idea: send every token through some layers more than once.]
-#fig(s: 87%, {
+#fig(s: 82%, {
   let blk(x, n, c) = cells((x, 0.6), n, n, 0.75, _ => c)
   blk(0, 6, dark); blk(5.4, 12, accent); blk(15.3, 6, dark)
   arr((14.2, 0.9), (14.2, 2.4), (5.6, 2.4), (5.6, 0.9), c: accent, w: 3pt)

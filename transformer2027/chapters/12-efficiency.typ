@@ -58,7 +58,7 @@
 
 == Just possible today, cheap in a year
 #lead[How fast does the price fall after a model reaches a new score for the first time?]
-#fig({
+#fig(s: 90%, {
   let (w, h) = (17, 7)
   let sx = scale-fn((0, 24), w)
   let sy = scale-fn((0.5, 200), h, log: true)
@@ -74,7 +74,7 @@
 
 == The best score does not get steadily cheaper
 #lead[Holding the bar fixed, prices fall fast. What happens if you always want the highest score?]
-#fig({
+#fig(s: 90%, {
   let (w, h) = (17, 6.6)
   let sx = scale-fn((0.9, 2.65), w)
   let sy = scale-fn((0.001, 100), h, log: true)

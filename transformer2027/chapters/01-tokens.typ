@@ -71,7 +71,7 @@
 })
 #key[The model outputs a probability for every token in the vocabulary.]
 #src[Percentages: example by @cohereaidocs_topk_2022. Vocabulary sizes differ: Qwen4 has 248,320 entries, DeepSeek V4.1 (September 2026) 129,280.]
-#speaker-note[Internally, the model first produces raw unnormalized scores called logits—one per vocabulary entry—and converts them to probabilities via softmax. API fields like `logprobs` and `logit_bias` operate directly on these scores.]
+#speaker-note[Internally, the model first produces raw unnormalised scores called logits—one per vocabulary entry—and converts them to probabilities via softmax. API fields like `logprobs` and `logit_bias` operate directly on these scores.]
 
 == Temperature: how strongly the favourite wins
 #lead[Before sampling the next token, temperature reshapes the distribution.]
@@ -91,7 +91,7 @@
   }
 })
 #key[Temperature adjusts how sharply the favourite leads without changing the ranking.]
-#src[Six possible next tokens, invented probabilities. In practice, temperature divides the raw logits before softmax—mathematically equivalent to raising probabilities to 1/T and renormalizing.]
+#src[Six possible next tokens, invented probabilities. In practice, temperature divides the raw logits before softmax—mathematically equivalent to raising probabilities to 1/T and renormalising.]
 #speaker-note[At temperature 0 the highest-scoring token always wins (greedy decoding). Even then, outputs can differ between runs because floating-point addition order on the GPU changes with batch size. API options like `logprobs` and `logit_bias` expose the underlying logits.]
 
 == Top-k and top-p: cut off the unlikely tail

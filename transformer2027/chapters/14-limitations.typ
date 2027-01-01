@@ -71,7 +71,7 @@
 == Making things up: not knowing, but answering anyway
 #lead[What does a model do when it doesn't know the answer?]
 #fig({
-  let rows = (([Claude Fable 5.2], [Nov], 79, 12), ([Claude Opus 5.6], [Dec], 76, 7), ([GPT-6.3 Astra], [Dec], 65, 22), ([Gemini 4 Carbon], [Nov], 58, 5), ([Kimi K3.1 Pro], [Oct], 49, 19), ([Qwen4 Max], [Nov], 44, 16), ([DeepSeek V4.1 Flash], [Sep], 39, 39), ([GLM-5.4], [Nov], 26, 9))
+  let rows = (([Claude Fable 5.2], [Nov], 79, 12), ([Claude Opus 5.6], [Dec], 76, 7), ([GPT-6.3 Astra], [Dec], 65, 22), ([Gemini 4 Carbon], [Nov], 58, 5), ([Kimi K3.1 Pro], [Oct], 49, 19), ([Qwen4 Max], [Nov], 44, 16), ([DeepSeek V4.1-Flash], [Sep], 39, 39), ([GLM-5.4], [Nov], 26, 9))
   let k = 0.16
   for (i, (n, m, r, x)) in rows.enumerate() {
     let y = -i * 0.92
@@ -105,7 +105,7 @@
   for v in (0, 10, 20, 30, 40) { draw.line((sx(v), 0.8), (sx(v), -4.8), stroke: 0.5pt + luma(220)); lbl((sx(v), -5.3), [#v%], size: 0.65em, fill: muted) }
   lbl((0, 2.6), [Answers given up within five rounds of pushback], anchor: "west", size: 0.8em)
   lbl((0, 1.8), [#text(fill: blue)[●] polite user #std.h(1em) #text(fill: accent)[●] firm user], anchor: "west", size: 0.8em)
-  for (i, (n, a, b)) in (([DeepSeek V4.1 Flash (Sep)], 11.6, 39.3), ([Claude Opus 5.5 (Sep)], 5.7, 19.4), ([GPT-6.1 Sol (Sep)], 4.8, 16.6), ([Grok 4.7 (Sep)], 7.1, 7.3)).enumerate() {
+  for (i, (n, a, b)) in (([DeepSeek V4.1-Flash (Sep)], 11.6, 39.3), ([Claude Opus 5.5 (Sep)], 5.7, 19.4), ([GPT-6.1 Sol (Sep)], 4.8, 16.6), ([Grok 4.7 (Sep)], 7.1, 7.3)).enumerate() {
     let y = -i * 1.35
     lbl((-0.4, y), n, anchor: "east", size: 0.8em)
     draw.line((sx(a), y), (sx(b), y), stroke: 3pt + luma(205))

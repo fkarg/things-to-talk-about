@@ -80,8 +80,8 @@
 == The obvious objections
 #skippable
 #lead[Four standard counterarguments, and why I think they do not settle the question.]
-#text(size: 0.85em)[
-#table(columns: (1fr, 1.35fr), row-gutter: 0.35em,
+#text(size: 0.78em)[
+#table(columns: (1fr, 1.35fr), row-gutter: 0.22em,
   [Objection], [Response],
   [Unfiltered models help attackers too], [Attackers already have them: Kimi K3.1 Pro refused none of the attack tasks it was given.],
   [So drop filters everywhere?], [No—public APIs keep their filters. This is about self-hosted models for dedicated defence teams.],
@@ -89,5 +89,5 @@
   [Patching matters more], [True—and a model allowed to read exploits directly helps teams find what needs patching.],
 )
 ]
-#key[Keeping filters on public services and giving defenders an unfiltered local model are not contradictory.]
+#key[Keeping filters on public APIs and giving defenders an unfiltered local model are not contradictory.]
 #src[Own argument. Kimi K3.1 Pro: October 2026 @aisi_kimi_2026]

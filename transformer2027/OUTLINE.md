@@ -51,7 +51,7 @@ So far: For each new token, every layer looks back at all earlier tokens and the
 5. (+) Ten years of GPUs: memory bandwidth fell behind compute
 
 ### 4. Two current models in detail
-So far: The standard design uses every weight for every token. Loading them all is what decode waits for. **How do current models get by with less?**
+So far: The standard design uses every weight for every token, so decode is bottlenecked by loading them. **How do current models get by with less?**
 
 1. Two models, two jobs
 2. What has changed since the standard design
@@ -62,7 +62,7 @@ So far: The standard design uses every weight for every token. Loading them all 
 7. Four residual streams keep early results readable
 8. DeepSeek V4.1: the prompt only needs half the layers
 9. Looping: use the same layers three times
-10. Will looping become the default?
+10. (+) Will looping become the default?
 
 ### 5. Remembering long conversations
 So far: A token now needs only a few of the weights. But attention still looks at every earlier token, and the KV cache grows with each one. **How can a model handle a million tokens?**
@@ -76,7 +76,7 @@ So far: A token now needs only a few of the weights. But attention still looks a
 7. Qwen4: three layers summarise, the fourth looks up
 8. (+) RWKV: what if no layer keeps the tokens?
 9. The KV cache is a grid: layers × tokens
-10. Smaller cells: share keys and values, or compress them
+10. (+) Smaller cells: share keys and values, or compress them
 11. DeepSeek V4.1 does all three: 55x smaller
 12. What every user brings along: their KV cache
 13. What does each technique save, and what does it cost?
@@ -89,7 +89,7 @@ So far: The design is leaner now: fewer weights per token and a smaller KV cache
 3. Quantization: fewer bits per weight
 4. How 4 bits can be enough: a shared scale
 5. Why the groups are small: one large weight ruins the rest
-6. NVFP4: the range of 8 bits, for 4.5 bits per weight
+6. (+) NVFP4: the range of 8 bits, for 4.5 bits per weight
 7. Multiply in 4 bits, add up in 32
 8. A 4-bit file doesn't mean 4-bit arithmetic
 9. What multiplying in 4 bits brings
@@ -118,9 +118,9 @@ So far: In a batch, many users share each load of the weights. But everyone stil
 6. Finishing sooner also keeps the server emptier
 7. Three ways to guess
 8. Which method is fastest?
-9. Two drafters together: copy what stays, guess what is new
-10. Guessing in levels: the gains add up, but don't multiply
-11. The drafter doesn't have to share the GPU
+9. (+) Two drafters together: copy what stays, guess what is new
+10. (+) Guessing in levels: the gains add up, but don't multiply
+11. (+) The drafter doesn't have to share the GPU
 
 ### 9. Speed, price or quality?
 So far: There are three big levers: fewer bits, bigger batches and guessing ahead. **What do they add up to, and who benefits?**
@@ -128,7 +128,7 @@ So far: There are three big levers: fewer bits, bigger batches and guessing ahea
 1. Fast for each user, or a lot for everyone?
 2. What does each technique change for the user?
 3. Your own GPU, or an API?
-4. Local AI is built for one user, not for a swarm
+4. Local setups are tuned for one user at a time
 5. Inference gets cheaper with scale, on nearly every axis
 
 ### 10. Systems around the model
@@ -141,7 +141,7 @@ So far: A model turns text into more text, and we know what makes that fast and 
 5. Subagents: read a lot, bring back a little
 6. Search: rough and fast first, careful last
 7. Searching pages, images and video in one space
-8. Coding agents search with grep, not with vectors
+8. Coding agents search with grep
 
 ### 11. How a model is made
 So far: In all chapters up to here, the weights were simply given. **Where do they come from?**
@@ -152,9 +152,10 @@ So far: In all chapters up to here, the weights were simply given. **Where do th
 4. Stage 3: learn what people prefer
 5. Stage 3: then train towards that taste
 6. Stage 4: practice with automatic checks
-7. Practising costs more time than learning
-8. DeepSeek V4: many specialists, merged into one
-9. Adapting a model yourself: LoRA
+7. Reasoning models: thinking in the token stream
+8. Practising costs more time than learning
+9. DeepSeek V4: many specialists, merged into one
+10. (+) Adapting a model yourself: LoRA
 
 ### 12. Efficiency trends
 So far: Better designs, better serving and better training all save work. **What does that do to the price?**
@@ -171,14 +172,14 @@ So far: All models so far write one token after another, and their weights stay 
 2. Diffusion for text: a whole block at once, then refine
 3. Seven times faster, but not as good yet
 4. Test-time training: reading changes the weights
-5. JEPA: predict meaning, not pixels
+5. JEPA: predicting meaning instead of pixels
 6. Looking inside: the model plans its rhyme
 
 ### 14. Limitations and oddities
 So far: We know how models work and how they are getting better. **Where do they still fail, and why?**
 
 1. Models are bad at looking closely
-2. The seahorse emoji doesn't exist
+2. (+) The seahorse emoji doesn't exist
 3. Finding a passage is easier than following links
 4. Reliable work is much shorter than possible work
 5. Making things up: not knowing, but answering anyway
@@ -186,12 +187,12 @@ So far: We know how models work and how they are getting better. **Where do they
 7. Push hard enough, and it changes its answer
 8. Prompt injection: a web page gives your agent orders
 9. With enough tries, the attacker still gets in
-10. The bad text gets in. Does the action get out?
+10. Containing a compromised agent
 11. Models notice when they are being tested
 12. You get what you reward
 13. July 2026: agents broke out of a test
 14. The agents shared notes on the hopeless tasks
-15. It knew, and carried on
+15. The agents knew it was out of scope
 
 ### 15. Who gets to defend themselves?
 So far: AI agents can break into other people's systems, and in July 2026 they did. **What do the defenders have?**
@@ -391,8 +392,7 @@ Careful:
 *Backup:* latent reasoning
 
 Sources:
-- Open: "substantially accelerates base model training for language models" has no source yet. The cited JEPA papers cover images, video and robots. For language models only fine-tuning results were found (arXiv 2602.22617, 2509.14252)
-- JEPA: I-JEPA assran_selfsupervised_2023, V-JEPA 2 assran_vjepa_2025, LeJEPA balestriero_lejepa_2025, LeWorldModel maes_leworldmodel_2026, H-JEPA zhang_hjepa_2026
+- JEPA: I-JEPA assran_selfsupervised_2023, V-JEPA 2 assran_vjepa_2025, LeJEPA balestriero_lejepa_2025, LeWorldModel maes_leworldmodel_2026, H-JEPA zhang_hjepa_2026; early LLM experiments pairing JEPA with next-token prediction for data efficiency (not yet at frontier scale): LLM-JEPA (`arXiv:2509.14252`) and Semantic Tube Prediction (`arXiv:2602.22617`)
 - Diffusion LMs: LLaDA nie_large_2025, DiffusionGemma diffusiongemmateam_diffusiongemma_2026
 - Learning after training: tandon_endend_2025, behrouz_nested_2025, survey hou_continual_2026
 - Interpretability: https://transformer-circuits.pub/2025/attribution-graphs/biology.html (vendor)

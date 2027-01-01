@@ -123,7 +123,7 @@
 
 == Multiply in 4 bits, add up in 32
 #lead[During matrix multiplication, each weight is multiplied by an input and thousands of products are summed into a single output number.]
-#fig(s: 88%, {
+#fig(s: 84%, {
   let x(i) = 6.6 + i * 2.7
   let far = 20.6
   let row(y, name, sub, vs, last, c, solid: false) = {
@@ -142,7 +142,7 @@
   lbl((4.9, -6.2), [*size in memory*], anchor: "east", size: 0.72em)
   lbl((5.4, -6.2), [2,048 weights: *1,024 bytes*, loaded from GPU memory #std.h(1em) one sum: *4 bytes*, stays on the chip], anchor: "west", size: 0.72em)
 })
-#key[The running sum outgrows 4 bits immediately, but keeping it in 32 bits costs almost nothing because one accumulator serves thousands of weights.]
+#key[The sum outgrows 4 bits at once, but one 32-bit accumulator serves thousands of weights.]
 #src[Same weights as before, invented inputs, shared scales left out. 2,048 inputs, as in Qwen4-35B. B200 and B300 add up in 32 bits, says NVIDIA @nvidia_pretraining_2025]
 #speaker-note[FP4 only goes up to 6, so even 12 doesn't fit. With too few bits, a large sum would also swallow small products: they get rounded away. FP4 products are multiples of 0.25 up to 36, so 8 bits hold them. 2,048 of them need about 19 bits plus a sign, and the shared scales need more precision on top. A wide adder is much cheaper to build than a wide multiplier: an adder grows about linearly with the number of bits, a multiplier about with the square. The finished result is usually rounded to 16 bits before it is passed on.]
 
@@ -214,7 +214,7 @@
 
 == Even a "4-bit" model still does a lot in 8 and 16 bits
 #lead[Quantizing the experts to 4 bits shrinks almost the entire file, leaving the smaller, rounding-sensitive parts at higher precision.]
-#fig({
+#fig(s: 92%, {
   // Colours as on the slide before. Pale: belongs to attention, but isn't weights.
   let rows = (
     ([Experts], 4, [94% of the weights], accent), ([Mamba], 8, [3.5%], violet), ([Attention matrices], 8, [0.2%], green), ([KV cache, query × key], 8, [not weights, but part of attention], none),

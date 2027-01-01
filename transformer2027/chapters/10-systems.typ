@@ -5,7 +5,7 @@
 
 == The harness is a loop
 #lead[Claude Code, Codex and others are programs around a model. Such a program is called a harness.]
-#fig({
+#fig(s: 92%, {
   draw.rect((-3.2, 2), (19.2, -6.6), stroke: (paint: blue, dash: "dashed", thickness: 1.5pt), radius: 0.2)
   lbl((-2.9, 2.5), [*harness*], anchor: "west", size: 0.85em)
   bx((0, 0), 5, 1.8, [build the context], c: blue, size: 0.8em)

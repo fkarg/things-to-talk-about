@@ -249,7 +249,7 @@
 
 == What does each technique save, and what does it cost?
 #lead[The main techniques from this chapter and the one before, compared with the standard design.]
-#fig({
+#fig(s: 92%, {
   let rows = (
     ([Mixture of experts], (-1, -1, 1)), ([Sparse attention], (-1, -1, 0)), ([Linear attention], (-1, -1, -1)),
     ([Smaller, shared KV cache], (0, -1, -1)), ([Lookup table for names], (0, 0, -1)), ([Four residual streams], (0, 1, 0)),
@@ -268,6 +268,6 @@
     lbl((21, y), notes.at(i), anchor: "west", size: 0.65em, fill: muted)
   }
 })
-#v(0.5em)
+#v(0.2em)
 #key[Most of these techniques target memory bandwidth, because decode is bandwidth-bound.]
 #src[Own summary. Empty: little or no change. Compared with a model of similar quality without the technique.]

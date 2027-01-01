@@ -95,21 +95,21 @@
 
 == Reasoning models: thinking in the token stream
 #lead[Automatic practice teaches models to write a scratchpad before answering, spending extra decode tokens on harder problems.]
-#fig({
+#fig(s: 94%, {
   bx((2.4, 2.0), 4.4, 1.5, [*prompt* \ hard bug / proof], c: dark, size: 0.72em)
   arr((4.7, 2.0), (5.8, 2.0))
   lbl((12.4, 3.2), [*hidden scratchpad* — hundreds to thousands of decode tokens], size: 0.68em, fill: violet)
   bx((12.4, 2.0), 13.0, 1.5, [`<think>` try an idea, backtrack, verify ... `</think>`], c: violet, size: 0.72em, dash: "dashed")
   arr((19.0, 2.0), (20.1, 2.0))
   bx((22.4, 2.0), 4.4, 1.5, [*answer* \ shown to user], c: green, solid: true, size: 0.72em)
-  draw.line((12.4, 1.15), (12.4, 0.2), stroke: 1.4pt + violet)
-  draw.line((4.2, 0.2), (20.6, 0.2), stroke: 1.4pt + violet)
-  arr((4.2, 0.2), (4.2, -0.5), c: violet, w: 1.4pt)
-  arr((12.4, 0.2), (12.4, -0.5), c: violet, w: 1.4pt)
-  arr((20.6, 0.2), (20.6, -0.5), c: violet, w: 1.4pt)
-  bx((4.2, -1.6), 7.4, 2.0, [*Decode bandwidth* \ every thinking token reads all weights again], c: accent, size: 0.68em)
-  bx((12.4, -1.6), 7.4, 2.0, [*KV cache grows* \ longer traces eat memory and slow attention], c: blue, size: 0.68em)
-  bx((20.6, -1.6), 7.4, 2.0, [*Token bill multiplies* \ you pay output rates for hidden tokens too], c: dark, size: 0.68em)
+  draw.line((12.4, 1.15), (12.4, 0.25), stroke: 1.4pt + violet)
+  draw.line((4.2, 0.25), (20.6, 0.25), stroke: 1.4pt + violet)
+  arr((4.2, 0.25), (4.2, -0.55), c: violet, w: 1.4pt)
+  arr((12.4, 0.25), (12.4, -0.55), c: violet, w: 1.4pt)
+  arr((20.6, 0.25), (20.6, -0.55), c: violet, w: 1.4pt)
+  bx((4.2, -1.9), 7.4, 2.5, [*Decode bandwidth* \ every thinking token reads all weights again], c: accent, size: 0.68em)
+  bx((12.4, -1.9), 7.4, 2.5, [*KV cache grows* \ longer traces eat memory and slow attention], c: blue, size: 0.68em)
+  bx((20.6, -1.9), 7.4, 2.5, [*Token bill multiplies* \ you pay output rates for hidden tokens too], c: dark, size: 0.68em)
 })
 #key[Extra thinking happens in the token stream, making fast decode, small KV caches, and speculative decoding even more valuable.]
 #src[Test-time compute via RL-trained reasoning traces: @deepseekai_deepseekr1_2025]

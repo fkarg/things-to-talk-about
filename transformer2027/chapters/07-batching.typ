@@ -4,8 +4,8 @@
 #sofar[In decode, one user keeps the memory bus busy, while most of the computing power waits.][Can others use the GPU at the same time?]
 
 == Batching: one trip to memory, many tokens
-#lead[Every forward pass loads the same weights regardless of who sent the request, allowing multiple users to share each load.]
-#fig(s: 92%, {
+#lead[Every forward pass loads the same weights, so multiple users can share each load.]
+#fig(s: 84%, {
   let cs = (blue, green, violet, dark)
   let names = ([A], [B], [C], [D])
   let lane(y, title, users) = {
@@ -22,7 +22,7 @@
   arr((0, -6.7), (23.8, -6.7), c: muted); lbl((23.8, -7.2), [time], anchor: "east", fill: muted)
   bx((0.36, -7.6), 0.62, 0.7, [A], c: blue, solid: true, size: 0.55em); lbl((0.9, -7.6), [one new token for user A], anchor: "west", size: 0.65em)
 })
-#key[Sharing a single load of the weights across users amortizes the main decode bottleneck.]
+#key[Sharing a single load of the weights across users amortises the main decode bottleneck.]
 #src[Simplified: every user's own KV cache has to be loaded too, so a pass gets a bit longer with each user.]
 #speaker-note[In one pass the model computes one next token for every user in the batch. The matrix multiplication simply gets four columns instead of one.]
 

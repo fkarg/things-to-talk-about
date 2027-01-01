@@ -81,7 +81,7 @@
 })
 #key[Only the resource you are waiting for makes a difference.]
 #src[Upper limits, calculated: Qwen3.8-27B, 8-bit, one B300, 4,000-token prompts. Full GPU: 357 users with 10,000 tokens each, caches in 16 bits. Decode only, so new prompts would need compute on top. The second GPU assumes that the links keep up.]
-#speaker-note[At full GPU capacity, doubling memory fits 2.1x as many users (since the 27 GB of weights stay fixed), but total decode throughput rises only ~1.1x: the weight read is amortized further, while KV-cache reads still scale linearly with users and saturate bandwidth. Training, by contrast, is mostly bounded by compute and by interconnect links across thousands of chips.]
+#speaker-note[At full GPU capacity, doubling memory fits 2.1x as many users (since the 27 GB of weights stay fixed), but total decode throughput rises only ~1.1x: the weight read is amortised further, while KV-cache reads still scale linearly with users and saturate bandwidth. Training, by contrast, is mostly bounded by compute and by interconnect links across thousands of chips.]
 
 == Ten years of GPUs: memory bandwidth fell behind compute
 #skippable

@@ -5,7 +5,7 @@
 
 == Fast for each user, or a lot for everyone?
 #lead[Every provider picks a point: fast answers for a few, or many users at once.]
-#fig(s: 86%, {
+#fig(s: 81%, {
   let (w, h) = (17.5, 7.4)
   let sx = scale-fn((30, 6000), w, log: true)
   let sy = scale-fn((35, 500000), h, log: true)
@@ -100,7 +100,7 @@ Why is one user so far below the limit? SemiAnalysis blames latency: a pass cons
   row(-2.9, [32 agents], [llama.cpp], 32, 32, 11.5, [12], [1.5 min], accent)
   row(-4.5, [32 agents], [vLLM], 32, 32, 29.3, [29], [34 s], blue)
 })
-#key[Default local setups optimize for a single stream, so a sudden burst of agents either queues up or drops to a few tokens per second each.]
+#key[Default local setups optimise for a single stream, so a sudden burst of agents either queues up or drops to a few tokens per second each.]
 #src[One RTX 5090 (32 GB), Qwen3.8-27B (August 2026) in 4 bits, short prompts. For this model, Ollama only runs one request at a time. Top row with guessing, the others without. Measured in October 2026 @cfg_localengines_2026, last column calculated]
 #speaker-note[Most Ollama backends default to one request at a time, OLLAMA_NUM_PARALLEL changes that for many models. For Qwen3.8 the server ignored the setting in this test. That is a queue: the speed of the one being served stays high, the others wait, 54 seconds until the first token. 2 tokens per second is the total of 74 divided by 32. With guessing Ollama reached 121 tokens per second for 4 requests in total, no more than for one.
 Memory for the KV caches is a limit today, but a fading one. With 100,000 tokens per agent, Qwen3.8-27B needs 7.3 GB for each, so only 2 agents fit on this card next to the weights. With caches as small as in DeepSeek V4.1-Flash (0.9 kB per token), all 32 agents together would need about 3 GB. What stays is the shared speed of one GPU.
